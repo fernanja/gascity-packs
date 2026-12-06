@@ -85,7 +85,7 @@ checkpoint push. It opens no pull request and waits for no CI:
 3. Record the commit you are handing to re-review on this loop's workflow root
    (resolve it from `gc.root_bead_id` on this step bead):
    `gc bd update "<loop-root-id>" --set-metadata "gc.build.handoff_commit=$(git rev-parse HEAD)" --set-metadata "gc.build.handoff_branch=<branch>"`.
-4. Make exactly one checkpoint push, for durability: `git push origin
+4. Before the push job, check the tag on the head commit: `git log -1 --format=%B | grep -Eq '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks: true[[:space:]]*$'` (the pattern of `handoff-commit-ancestor.sh`; exit 0 means tagged, any other exit means amend the subject and check again: an untagged head is never pushed, because the gate that finds it runs after the push and costs a second push job, gc-5y2kzi). Make exactly one checkpoint push, for durability: `git push origin
    <branch>`, fast-forward only. Let the repo's pre-push hooks run; never
    bypass them. Do not run `gh pr create` and do not touch an existing pull
    request: opening it, waiting for its checks and marking it ready belong

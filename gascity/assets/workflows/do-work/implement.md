@@ -82,7 +82,7 @@ not wait for CI:
    pull_request workflows for a head commit with that tag, and the branch's
    required checks stay pending, so nothing can merge it before the publish
    step.
-3. Make exactly one checkpoint push, for durability: `git push origin
+3. Before the push job, check the tag on the head commit: `git log -1 --format=%B | grep -Eq '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks: true[[:space:]]*$'` (the pattern of `handoff-commit-ancestor.sh`; exit 0 means tagged, any other exit means amend the subject and check again: an untagged head is never pushed, because the gate that finds it runs after the push and costs a second push job, gc-5y2kzi). Make exactly one checkpoint push, for durability: `git push origin
    <work-branch>`, fast-forward only, never to the default branch. Let the
    repo's pre-push hooks run; never bypass them. Do not run `gh pr create`: no
    pull request exists until the publish step opens one.

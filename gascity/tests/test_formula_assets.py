@@ -3108,6 +3108,24 @@ class FormulaAssetTests(unittest.TestCase):
                 self.assertIn(fragment, apply_fixes)
         self.assertLess(apply_fixes.index("Your first git step"), apply_fixes.index("Hand the fix to re-review by local commit"))
 
+    def test_checkpoint_push_steps_check_the_skip_ci_tag_with_the_gate_pattern(self) -> None:
+        """gc-5y2kzi: the tag is checked before the push job, with the pattern handoff-commit-ancestor.sh uses."""
+        pack_root = pathlib.Path(__file__).resolve().parents[1]
+        script = (pack_root / "assets/scripts/checks/handoff-commit-ancestor.sh").read_text(encoding="utf-8")
+        pattern = r"\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks: true[[:space:]]*$"
+        self.assertIn(pattern, script)
+        for relative in (
+            "do-work/implement.md",
+            "implementation-base/implement.md",
+            "implementation-item-base/implement-item.md",
+            "do-work-item/implement-item.md",
+            "fix-loop-base/apply-fixes.md",
+        ):
+            with self.subTest(step=relative):
+                text = (pack_root / "assets/workflows" / relative).read_text(encoding="utf-8")
+                self.assertIn(f"git log -1 --format=%B | grep -Eq '{pattern}'", text)
+                self.assertLess(text.index("check the tag on the head commit"), text.index("Make exactly one checkpoint push"))
+
     def test_publish_runs_ci_once_and_marks_the_draft_ready_on_green(self) -> None:
         root = pathlib.Path(__file__).resolve().parents[1]
         for formula_name in ("build-from-plan", "build-from-decompose", "build-from-review"):
