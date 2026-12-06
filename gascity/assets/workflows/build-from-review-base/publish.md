@@ -259,7 +259,7 @@ shapes GitHub returns (never parse `statusCheckRollup` by hand):
    head that still has no run fails this step hard (`gc.build.publish_reason=ci_never_registered`).
    A check that is
    running after the wrapper ends gets another bounded wait, three waits at
-   most. A check that sat `queued` or `waiting` through a whole wait is stuck
+   most; a check that sat `queued` or `waiting` through a whole wait is stuck
    (gc-cs86us): rerun it ONCE, then wait once more. Find the run:
    `gh run list --commit <gc.build.publish_pushed_commit> --json databaseId,name,status,url --jq '.[] | select(.status=="queued" or .status=="waiting")'`;
    then `gh run cancel <run-id>`, wait until `gh run view <run-id> --json status --jq .status`
@@ -312,7 +312,7 @@ shapes GitHub returns (never parse `statusCheckRollup` by hand):
    and `max_iterations` reduced by the attempts already made. Record the new
    loop root as `gc.build.fix_loop_root_id`, block THIS step on it
    (`gc bd dep add "<claimed-step-id>" "<loop-root-id>"`, confirmed with
-   `gc bd dep list`), and release your claim with `gc bd release-if-current`
+   `gc bd dep list`), and release your claim with `gc bd --rig "<rig>" unclaim "<claimed-step-id>" --if-assignee "<assignee>"`
    instead of closing, as `decide-repair.md` does for a replacement loop. The
    engine readies this step again when the loop root closes. When it is
    readied again, read the loop's final re-review: if it approved, record the

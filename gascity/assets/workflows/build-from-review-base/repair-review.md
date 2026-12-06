@@ -137,13 +137,16 @@ its claim instead of waiting:
       If it does not, stop and report the stored value; never leave a wrong
       deferral on the step.
       `--status in_progress` is required: bd sets `status=deferred` for any
-      future `--defer` date unless a status is given, and `release-if-current`
+      future `--defer` date unless a status is given, and the release below
       only acts on an `in_progress` step, so a deferred step would stay
       assigned to this session forever. The release writes only status and
       assignee, so `defer_until` survives and the claim side honors it. Then
-      run `gc bd release-if-current "<claimed-step-id>" "<assignee>"` (the
-      assignee exactly as `gc bd show "<claimed-step-id>" --json` prints it;
-      `skipped` means the bead was not yours, so stop and report). Do not close
+      run `gc bd --rig "<rig>" unclaim "<claimed-step-id>" --if-assignee "<assignee>"` (`<rig>` is
+      `$GC_RIG`; the assignee exactly as `gc bd show "<claimed-step-id>" --json`
+      prints it; a nonzero exit naming another holder means the bead was not
+      yours, so stop and report; do not use `gc bd release-if-current`, which
+      printed `skipped` with exit 0 on a bead you held, gc-kat2zm). Read
+      `gc bd show "<claimed-step-id>" --json` back: the assignee must be empty. Do not close
       the step, do not park it with `gc session wait`, and do not poll.
 
    The claim after the deferral runs the probe again. When it passes, clear

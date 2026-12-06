@@ -2568,7 +2568,7 @@ class FormulaAssetTests(unittest.TestCase):
                 # bead, and a closed bead is never readied again) and not
                 # parked (a wait-hold session keeps its pool slot).
                 edge = 'gc bd dep add "<claimed-step-id>" --blocked-by "<new-loop-root-id>"'
-                release = 'gc bd release-if-current "<claimed-step-id>" "<assignee>"'
+                release = 'gc bd --rig "<rig>" unclaim "<claimed-step-id>" --if-assignee "<assignee>"'
                 for fragment in (
                     "Confirm with `gc bd show \"<loop-root-id>\"` that it is closed",
                     "Do not poll it",
@@ -2636,7 +2636,7 @@ class FormulaAssetTests(unittest.TestCase):
                         "gc.restart.reason=environment",
                         "deferring since",
                         "names no environment blocker needs no probe: launch at once",
-                        'gc bd release-if-current "<claimed-step-id>" "<assignee>"',
+                        'gc bd --rig "<rig>" unclaim "<claimed-step-id>" --if-assignee "<assignee>"',
                         "Do not close the step, do not park it with `gc session wait`",
                     ):
                         self.assertIn(fragment, flat)
@@ -2652,7 +2652,7 @@ class FormulaAssetTests(unittest.TestCase):
                     # read-back follows it, before the release.
                     self.assertLess(flat.index("DEFER_UNTIL=$(date -u"), defer)
                     readback = flat.index(".[0].defer_until", defer)
-                    self.assertLess(readback, flat.index("release-if-current", defer))
+                    self.assertLess(readback, flat.index("unclaim", defer))
                     # bd parses a relative "+30m" as 30 months (gc-g8s5z2): the
                     # relative form may be named only as the thing not to use.
                     self.assertNotIn("--defer +30m --", flat)
@@ -3146,7 +3146,7 @@ class FormulaAssetTests(unittest.TestCase):
                 "gc.build.publish_status=ci_red",
                 "hand the build back to the fix loop for one more LOCAL round",
                 "`gc bd dep add \"<claimed-step-id>\" \"<loop-root-id>\"`",
-                "`gc bd release-if-current`",
+                "unclaim \"<claimed-step-id>\" --if-assignee",
                 "ci_red_unresolved",
             ):
                 with self.subTest(formula=formula_name, fragment=fragment):
