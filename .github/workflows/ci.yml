@@ -82,7 +82,7 @@ jobs:
           GC_TEST_BIN="$(go env GOPATH)/bin/gc" \
             python3 -m pytest tests/test_maintained_packs_live_gc.py -q
 
-      # gastown is not in the lint loop above because seven of its findings are
+      # gastown is not in the lint loop above because two of its findings are
       # defects in gc's linter rather than in the pack; see
       # tests/gastown_lint_upstream_defects.txt. This pins the finding set
       # instead, so a new one fails and a fixed one has to be un-waived.
