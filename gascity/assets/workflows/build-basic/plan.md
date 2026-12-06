@@ -68,6 +68,15 @@ count (for example `rg -n 'data-testid="sheet-close"' --glob '!node_modules'`:
 search. Plan review re-runs at least one of these searches, and a mismatch is
 a `must-address` note.
 
+A search finds where a literal is written; it does not find a test that pins a
+value the change derives (a tool count, a response body, a migration state, a
+mock of the object you now read). For each such value, run the tests of the
+affected apps before the plan is final (the command and its result go in the
+plan) and list every test file the run names under the consumers, marked `found
+by run`. A consumers list built from searches alone is incomplete (gc-rj3y7l: a
+new tool moved count assertions in three test files that no search listed, and
+a push job found them).
+
 Name how each acceptance criterion is observed: the test, command, or
 measurement that proves it, and confirm the test environment can actually
 observe it (e.g. headless Chromium never draws classic scrollbars, so a

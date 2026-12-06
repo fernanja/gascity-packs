@@ -40,6 +40,10 @@ its consumers with the exact search command and its hit count. Re-run at least
 one of those searches yourself, on the current base branch, and compare the hit
 count. A count that differs, or a changed item that has no listed search, is a
 `must-address` note that names the search and both counts.
+Where the change moves a derived value (a count, a response body, a migration
+state), also check that the plan ran the tests that pin it and lists the files
+that run named, marked `found by run`: a Consumers list from searches alone is a
+`must-address` note (gc-rj3y7l).
 
 Check the requirements and the plan against the rig's product invariants
 (gc-4asa1t; R19 shipped `isAccountType = row.level === 0` because a design
