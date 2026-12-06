@@ -11,6 +11,7 @@ import os
 import pathlib
 import pwd
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -1557,6 +1558,9 @@ class EnvironmentTests(PrCiGreenTestCase):
         self.assert_skipped(self.fx.run(), "no git origin remote", loud=True)
 
     def test_missing_gh_is_an_explicit_skip(self) -> None:
+        if shutil.which("gh", path="/usr/bin:/bin"):
+            # A GitHub-hosted runner ships gh in /usr/bin, and the script needs that PATH for its interpreter.
+            self.skipTest("a real gh is on the minimal PATH of this host")
         (self.fx.bin / "gh").unlink()
 
         result = self.fx.run(path=f"{self.fx.bin}:/usr/bin:/bin", env={"PR_CI_GREEN_GH_FALLBACK_PATHS": ""})
