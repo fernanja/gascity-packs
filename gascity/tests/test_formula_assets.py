@@ -3141,6 +3141,20 @@ class FormulaAssetTests(unittest.TestCase):
             with self.subTest(doc=decompose):
                 self.assertIn("names every gate that enforces that rule", read(decompose))
 
+    def test_test_evidence_lane_mutates_only_in_a_scratch_worktree(self) -> None:
+        """gc-pajj1b: mutation checks and pre-fix reproductions never run in the shared implementation worktree."""
+        lane = pathlib.Path(__file__).resolve().parents[1] / "assets/workflows/build-basic-review/{target}.test-evidence-review.md"
+        text = " ".join(lane.read_text(encoding="utf-8").split())
+        for fragment in (
+            "Mutate only in a scratch worktree",
+            'git worktree add --detach "$WT" <subject sha>',
+            'git worktree remove --force "$WT"',
+            "must print the same thing",
+        ):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, text)
+        self.assertLess(text.index("Mutate only in a scratch worktree"), text.index("Accept a fix for an intermittent"))
+
     def test_checkpoint_push_steps_check_the_skip_ci_tag_with_the_gate_pattern(self) -> None:
         """gc-5y2kzi: the tag is checked before the push job, with the pattern handoff-commit-ancestor.sh uses."""
         pack_root = pathlib.Path(__file__).resolve().parents[1]

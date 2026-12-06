@@ -18,6 +18,27 @@ Contract: `gc.work_dir` is the launcher rig root, not the implementation worktre
 
 When the root carries no `gc.work_dir`, the launcher rig root is the rig named by `gc.var.rig_name` on the root (`gc rig list --json` path), which is your session's `git rev-parse --show-toplevel`; use that and do not derive it from `--git-common-dir`.
 
+Mutate only in a scratch worktree (gc-pajj1b). The acceptance, simplicity and
+local-preflight lanes and the preflight gate job read the implementation
+worktree while you work, so any edit there (a mutation check that breaks a line
+to see a test fail, a revert of the fix to make the pre-fix code fail, a temporary
+`pass`) is read as part of the commit under review. Make every such edit in a
+detached worktree of the subject commit, never in the implementation worktree:
+
+```bash
+WT="$GC_CITY/.gc/worktrees/$GC_RIG-scratch/test-evidence-$CLAIMED_BEAD_ID"
+git worktree add --detach "$WT" <subject sha>   # run from the launcher rig root
+# ... mutate and run the proof inside "$WT" ...
+git worktree remove --force "$WT"
+```
+
+Before and after the lane, `git -C "$WORKTREE" status --porcelain` must print the
+same thing: leave the implementation worktree as you found it, and say in the
+report which scratch worktree held the mutations and that it was removed. A fresh
+scratch worktree has no installed dependencies: install them there as the repo's
+workflow documents, or mark the mutation check `not run` with the reason; never
+fall back to editing the shared tree.
+
 Accept a fix for an intermittent or timing failure only with evidence that
 the pre-fix code fails and the post-fix code passes under the same
 reproduction method (throttling, repeats, a stress harness; the repo's
