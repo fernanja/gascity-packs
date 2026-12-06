@@ -5,3 +5,12 @@ schema = 2
 
 [imports.gc]
 source = "../gascity"
+
+# The prompts of this pack render {{ template "gc-role-worker" . }}. That
+# fragment lives in the fragment-only sub-pack gascity/fragments (since
+# 2026-08-20), not in gascity itself, so importing ../gascity alone no longer
+# supplies it: `gc lint` reported "template gc-role-worker not defined" for every
+# agent (gc-pag2bh). Importing the fragment pack does not re-export gascity's
+# skills (the reason gascity/roles imports it and not the parent).
+[imports.gc-fragments]
+source = "../gascity/fragments"
