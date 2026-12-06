@@ -93,8 +93,14 @@ def write_prompt_workspace(
         encoding="utf-8",
     )
 
+    # Drop every GC_* variable the caller carries (a gc-managed session sets
+    # GC_AGENT, GC_SESSION_ID, GC_RIG and more). The workspace names its own
+    # city and rig below; an inherited GC_AGENT or GC_SESSION_ID made the
+    # claim test fail with "CLAIM_REJECTED route mismatch" when run from a
+    # session (gc-pag2bh).
+    inherited = {k: v for k, v in os.environ.items() if not k.startswith("GC_")}
     env = {
-        **os.environ,
+        **inherited,
         "HOME": str(home),
         "GC_HOME": str(gc_home),
         "GC_CITY": str(city_dir),
