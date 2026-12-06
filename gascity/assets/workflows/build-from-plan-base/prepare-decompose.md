@@ -60,10 +60,12 @@ gc bd update "<workflow-root-id>" \
 | What failed | `gc.failure_class` | `gc.restart.entrypoint` |
 | --- | --- | --- |
 | The plan-review verdict is `changes_required`, `blocked`, or `questions` | `plan_review_not_approved` | `build-from-plan` |
+| The plan's own `status` (front matter of `{{plan_path}}`) is `questions` or `blocked`, whatever the review verdict says | `plan_questions_open` | `build-from-plan` |
 | The plan or plan-review artifact is missing, or the review is of a different plan | `plan_artifacts_missing` | `build-from-plan` |
 | A downstream decompose selector is missing | `decompose_inputs_invalid` | `build-from-decompose` |
 
-A plan that was not approved has to be written again, so the restart is
+A plan that was not approved, or that still carries open questions
+(gc-lznew2), has to be written again, so the restart is
 `build-from-plan`, never a later entrypoint. Put the review verdict and the
 plan-review artifact path in `gc.restart.reason` and the close reason.
 

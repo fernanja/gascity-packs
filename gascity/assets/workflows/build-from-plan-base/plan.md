@@ -123,6 +123,16 @@ is not a permit.
   deliver it, do not approve the plan around it. Set `status: blocked` (or
   `questions`), state the decision needed, and stop. A plan that is not
   approved needs no permits.
+- A plan with `status: questions` is not a finished plan (gc-lznew2). Mail the
+  mayor each question (`gc mail send mayor -s "plan questions: <workflow-root-id>"
+  -m "<question ids and text>"`), record `gc.build.plan_questions=<the plan path>`
+  on the workflow root, and close this step `gc.outcome=fail` with
+  `gc.failure_class=hard` and `gc.failure_reason=plan_questions: <ids>`. Never
+  close it `pass`: a pass lets plan review and decomposition run on a plan that
+  still waits for an answer (gcas-c9kiaql, 2026-10-27: the answer amended the
+  requirements, the plan stayed `questions`, and the mayor killed the root). The
+  plan step runs again with the reply when the build restarts at `build-from-plan`
+  on the amended requirements; the old plan is not reused.
 
 Stale bundled items are blocking. Re-check each bundled bead, bug report, or
 cited `file:line`: `gc bd show <id>`, and the cited lines on the current base
