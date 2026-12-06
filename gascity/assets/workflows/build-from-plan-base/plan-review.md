@@ -45,6 +45,12 @@ state), also check that the plan ran the tests that pin it and lists the files
 that run named, marked `found by run`: a Consumers list from searches alone is a
 `must-address` note (gc-rj3y7l).
 
+Reject an unmarked command (gc-pan2mo). Every shell command or local step
+sequence the plan prescribes must carry a pointer to where it already runs or the
+marker `[unrun]`. A command with neither is `changes_required`: name it and quote
+the plan line. A plan whose `[unrun]` sequence an acceptance criterion depends on
+and that first runs it in the last work item is a `must-address` note.
+
 Check the requirements and the plan against the rig's product invariants
 (gc-4asa1t; R19 shipped `isAccountType = row.level === 0` because a design
 prompt said so and nothing checked it). Before the verdict, read the section

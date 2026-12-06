@@ -85,6 +85,15 @@ name the real verification instead (another environment or tool, a headed
 run, or a documented manual check with evidence). Never fall back silently to
 modelling, and never skip verification.
 
+Mark every prescribed command (gc-pan2mo). Each shell command or local step
+sequence the plan prescribes carries one of two marks: a pointer to where it
+already runs (a Makefile target, a merged script, or a log, with its path), or
+the marker `[unrun]`. A plan with an `[unrun]` sequence that an acceptance
+criterion depends on schedules its first run in the first work item that can
+run it, never the last. A command whose output goes into evidence says what must
+not be quoted (for example the other servers' lines of `claude mcp list`, one of
+which carries a token in its URL).
+
 Stale bundled items are blocking. Re-check each bundled bead, bug report, or
 cited `file:line`: `gc bd show <id>`, and the cited lines on the current base
 branch. One closed with a fixing commit, or whose cited code changed since the

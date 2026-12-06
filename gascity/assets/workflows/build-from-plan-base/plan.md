@@ -48,6 +48,15 @@ by run`. A consumers list built from searches alone is incomplete (gc-rj3y7l: a
 new tool moved count assertions in three test files that no search listed, and
 a push job found them).
 
+Mark every prescribed command (gc-pan2mo). Each shell command or local step
+sequence the plan prescribes carries one of two marks: a pointer to where it
+already runs (a Makefile target, a merged script, or a log, with its path), or
+the marker `[unrun]`. A plan with an `[unrun]` sequence that an acceptance
+criterion depends on schedules its first run in the first work item that can
+run it, never the last. A command whose output goes into evidence says what must
+not be quoted (for example the other servers' lines of `claude mcp list`, one of
+which carries a token in its URL).
+
 Name how each acceptance criterion is observed: the test, command, or
 measurement that proves it, and confirm the test environment can actually
 observe it (e.g. headless Chromium never draws classic scrollbars, so a

@@ -22,6 +22,12 @@ over requirements text, design prompts and boards. When the conflict cannot be
 resolved inside the plan (the requirements demand the violation), the verdict
 is `changes_required` and you mail the mayor at once with both texts.
 
+Reject an unmarked command (gc-pan2mo). Every shell command or local step
+sequence the plan prescribes must carry a pointer to where it already runs or the
+marker `[unrun]`. A command with neither is `changes_required`: name it and quote
+the plan line. A plan whose `[unrun]` sequence an acceptance criterion depends on
+and that first runs it in the last work item is a `must-address` note.
+
 Treat a deferred requirement as a blocking finding. Go through every
 requirement and acceptance criterion in the requirements artifact and find
 where the plan delivers it. If the plan marks one as deferred, out of scope,
