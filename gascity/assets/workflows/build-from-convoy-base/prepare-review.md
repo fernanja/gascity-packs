@@ -26,7 +26,7 @@ the file name, and the full table with the command is
 | `final-report.md`, `factory-run.md` | `gc.build.final-report.v1` |
 
 ```bash
-python3 "$(gc formula list --json | python3 -c 'import json,os,sys; c=[os.path.join(os.path.dirname(p),"assets/scripts/validate_build_artifact.py") for p in json.load(sys.stdin)["search_paths"]]; print([p for p in c if os.path.isfile(p)][-1])')" --schema <id from the table> --path <artifact file>
+uv run --with pyyaml python3 "$(gc formula list --json | python3 -c 'import json,os,sys; c=[os.path.join(os.path.dirname(p),"assets/scripts/validate_build_artifact.py") for p in json.load(sys.stdin)["search_paths"]]; print([p for p in c if os.path.isfile(p)][-1])')" --schema <id from the table> --path <artifact file>
 ```
 
 Exit 0 (`{"ok": true}`) is valid; exit 1 prints one `error:` line naming the

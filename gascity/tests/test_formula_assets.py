@@ -6618,7 +6618,7 @@ description = "Override sink that writes the base triage report contract."
     # gc.build.plan_review.v1). Every step that validates states the exact
     # command line and its schema id; the file-to-id table lives once.
     VALIDATOR_RESOLVER = (
-        "python3 \"$(gc formula list --json | python3 -c 'import json,os,sys; "
+        "uv run --with pyyaml python3 \"$(gc formula list --json | python3 -c 'import json,os,sys; "
         "c=[os.path.join(os.path.dirname(p),\"assets/scripts/validate_build_artifact.py\") "
         "for p in json.load(sys.stdin)[\"search_paths\"]]; print([p for p in c if os.path.isfile(p)][-1])')\""
     )

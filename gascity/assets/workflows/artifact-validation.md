@@ -29,7 +29,7 @@ controller's gate resolves its check script) and run it from the launcher rig
 root:
 
 ```bash
-python3 "$(gc formula list --json | python3 -c 'import json,os,sys; c=[os.path.join(os.path.dirname(p),"assets/scripts/validate_build_artifact.py") for p in json.load(sys.stdin)["search_paths"]]; print([p for p in c if os.path.isfile(p)][-1])')" --schema <schema id from the table> --path <artifact file>
+uv run --with pyyaml python3 "$(gc formula list --json | python3 -c 'import json,os,sys; c=[os.path.join(os.path.dirname(p),"assets/scripts/validate_build_artifact.py") for p in json.load(sys.stdin)["search_paths"]]; print([p for p in c if os.path.isfile(p)][-1])')" --schema <schema id from the table> --path <artifact file>
 ```
 
 It prints `{"ok": true, "schema": "<id>"}` and exits 0 when the artifact is

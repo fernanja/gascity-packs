@@ -82,7 +82,7 @@ absolute path the loop's apply step records on the LOOP root (not this
 workflow root) as `gc.build.repair_summary_path`. Read it from there,
 `gc bd show "<loop-root-id>" --json | jq -r '(if type == "array" then .[0] else . end).metadata["gc.build.repair_summary_path"]'`,
 validate it from the launcher rig root with
-`python3 "$(gc formula list --json | python3 -c 'import json,os,sys; c=[os.path.join(os.path.dirname(p),"assets/scripts/validate_build_artifact.py") for p in json.load(sys.stdin)["search_paths"]]; print([p for p in c if os.path.isfile(p)][-1])')" --schema gc.build.repair-summary.v1 --path <that path>`
+`uv run --with pyyaml python3 "$(gc formula list --json | python3 -c 'import json,os,sys; c=[os.path.join(os.path.dirname(p),"assets/scripts/validate_build_artifact.py") for p in json.load(sys.stdin)["search_paths"]]; print([p for p in c if os.path.isfile(p)][-1])')" --schema gc.build.repair-summary.v1 --path <that path>`
 (exit 0 and `{"ok": true}`; the file-to-id table is
 `assets/workflows/artifact-validation.md` in the pinned pack), and check that
 its `repair.commit` is the loop root's `gc.build.handoff_commit` and the commit
