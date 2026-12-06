@@ -4,6 +4,7 @@ Single-lane item implementation formula used only inside core shared drain.
 Launch inputs:
 - input_convoy: {{convoy_id}}
 - context_path: {{context_path}} (empty means no extra context bundle)
+- plan_path: {{plan_path}} (empty means read the root's plan_path keys)
 - implementation_target: {{implementation_target}}
 """
 formula = "do-work-item"
@@ -19,6 +20,10 @@ formula_compiler = ">=2.0.0"
 [vars]
 [vars.context_path]
 description = "Optional context bundle path."
+default = ""
+
+[vars.plan_path]
+description = "Optional path of the build's implementation plan. The implement step reads it, the newest plan review and the item's decompose file before its first edit; empty falls back to the workflow root's plan_path keys."
 default = ""
 
 [vars.implementation_target]

@@ -3108,6 +3108,18 @@ class FormulaAssetTests(unittest.TestCase):
                 self.assertIn(fragment, apply_fixes)
         self.assertLess(apply_fixes.index("Your first git step"), apply_fixes.index("Hand the fix to re-review by local commit"))
 
+    def test_do_work_implement_steps_get_plan_path_and_read_the_plan_first(self) -> None:
+        """gc-5vxekl: the item implement steps declare plan_path and open the plan before the first edit."""
+        pack_root = pathlib.Path(__file__).resolve().parents[1]
+        for formula, step in (("do-work", "do-work/implement.md"), ("do-work-item", "do-work-item/implement-item.md")):
+            with self.subTest(formula=formula):
+                declared = tomllib.loads((pack_root / "formulas" / f"{formula}.formula.toml").read_text(encoding="utf-8"))
+                self.assertEqual(declared["vars"]["plan_path"]["default"], "")
+                text = (pack_root / "assets/workflows" / step).read_text(encoding="utf-8")
+                self.assertIn("Read the plan before the first edit", text)
+                self.assertIn("{{plan_path}}", text)
+                self.assertIn("every file\nunder `decompose/`", text)
+
     def test_checkpoint_push_steps_check_the_skip_ci_tag_with_the_gate_pattern(self) -> None:
         """gc-5y2kzi: the tag is checked before the push job, with the pattern handoff-commit-ancestor.sh uses."""
         pack_root = pathlib.Path(__file__).resolve().parents[1]

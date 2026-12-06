@@ -1,3 +1,10 @@
+Read the plan before the first edit (gc-5vxekl). The plan is `{{plan_path}}` (when empty, read `gc.build.plan_path`,
+fallback `gc.var.plan_path`, on the workflow root; when that is empty too, take
+`implementation-plan.md` from the directory that holds `{{context_path}}`). Open, in this
+order, before any edit: the plan; the newest `plan-review*.md` beside it; and every file
+under `decompose/` beside it that names your item, a Fix Handoff there binds you word for
+word. An item implemented from the requirements alone cost a second gate and a second
+push (muda aab541eddb, gcas-n6v9xuz). Say in your item summary which of these files you read.
 
 Resolve `<source-anchor-id>` using the same rules as `prepare-worktree`. For a
 synthetic drain-unit convoy, the source anchor is the original drain member in
