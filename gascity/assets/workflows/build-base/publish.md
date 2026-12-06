@@ -14,8 +14,15 @@ request. Publish runs after `review` approved and `finalize` passed, and it:
    `chore: run CI` on top is acceptable when the head commit itself carries the
    tag);
 2. opens the pull request as a draft, with the source bead id in the title;
-3. waits for every required check on the head sha (`pr-ci-green.sh` in manual
-   mode: `--repo <owner>/<repo> --pr <n> --commit <sha>`);
+3. waits for every required check on the head sha with one bounded command, then
+   judges it (`pr-ci-green.sh` in manual mode: `--repo <owner>/<repo> --pr <n>
+   --commit <sha>`). The wait (gc-v6a1t4), run from the launcher rig root:
+   `perl -e '$t=shift; $p=fork; exec @ARGV unless $p; $SIG{ALRM}=sub{kill "TERM",$p; exit 124}; alarm $t; waitpid $p,0; exit($? & 127 ? 128+($? & 127) : $?>>8)' 1500 gh pr checks <number> --watch --interval 30`.
+   Its result is its exit code: 0 all checks green, 1 a check failed, 124 the
+   25-minute bound ended (judge, then wait again, three waits at most), 128 or
+   more `gh` was ended by a signal (run it again). It is a bounded command, not
+   a blocking one. `pr-ci-green.sh` prefixes every line it prints with
+   `pr-ci-green:`; the verdict is `PASS` or a `FAIL` line with exit 1;
 4. marks the pull request ready on green;
 5. on a red required check, records the failing check names on the workflow
    root as `gc.build.publish_ci_failures`, leaves the pull request a draft and
