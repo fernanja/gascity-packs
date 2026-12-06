@@ -272,6 +272,7 @@ METHODOLOGY_STAGE_CONTRACTS = {
             "implementation_target",
             "code_review_formula",
             "max_iterations",
+            "review_verification_scope",
             "push",
             "open_pr",
         },
@@ -3037,9 +3038,13 @@ class FormulaAssetTests(unittest.TestCase):
                 self.assertIn("`gc.build.handoff_commit`", text)
                 self.assertIn("Do not consult the pull request list or `gh pr checks`", text)
                 self.assertIn("its check list is not evidence at this stage", text)
-                self.assertIn("full browser suite on every configured device profile", text)
+                # gc-65qlw7 (commit 8ad3dfc5): the breadth follows review_verification_scope;
+                # the full browser suite is the `full` setting, not the default.
+                self.assertIn("`review_verification_scope` = `{{review_verification_scope}}`", text)
+                self.assertIn("never the full browser suite", text)
+                self.assertIn("complete browser suite on every configured device profile", text)
                 self.assertIn("real-server suites", text)
-                self.assertIn("a second full run only after a failed first one", text)
+                self.assertIn("a second run only after a failed first one", text)
                 self.assertNotIn("Start with the automated checks, before reading any code.", text)
                 self.assertNotIn("a gate that recorded `skipped` proves nothing", text)
                 self.assertNotIn("Review the commit at the pull request head.", text)
