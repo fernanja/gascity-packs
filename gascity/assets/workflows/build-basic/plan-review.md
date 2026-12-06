@@ -28,6 +28,11 @@ marker `[unrun]`. A command with neither is `changes_required`: name it and quot
 the plan line. A plan whose `[unrun]` sequence an acceptance criterion depends on
 and that first runs it in the last work item is a `must-address` note.
 
+A decomposition or plan decision that overrides a per-item rule (the head commit
+carries `[skip ci]`, one push per item) must name every gate that enforces that
+rule, and whether the override passes it. An override with an unnamed gate is a
+`must-address` note (gc-7ecy9q).
+
 Treat a deferred requirement as a blocking finding. Go through every
 requirement and acceptance criterion in the requirements artifact and find
 where the plan delivers it. If the plan marks one as deferred, out of scope,

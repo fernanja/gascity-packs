@@ -24,6 +24,16 @@ into the description of the work item that owns it as an unchecked checklist
 item (`- [ ] ...`), so the implementer sees it. Record a note with no owning
 item as blocked work.
 
+Overridden per-item rules (gc-7ecy9q). When a decomposition decision overrides a
+rule the work-item steps state for every item (for example "the head commit of
+an item carries `[skip ci]`", or "the item pushes once"), the decomposition
+names every gate that enforces that rule (for example `handoff-commit-ancestor.sh`
+checks the tag on each item's hand-off commit) and says, per gate, whether the
+override passes it or the item must still satisfy it. An override with an
+unnamed gate sends the worker into a gate failure it was told to expect to pass
+(gcas-q9dbmsb: a decision "commit without the skip tag" met the per-item
+hand-off gate, one lost gate run and a reworked plan).
+
 Stale bundled items are blocking. Re-check each bundled bead, bug report, or
 cited `file:line`: `gc bd show <id>`, and the cited lines on the current base
 branch. One closed with a fixing commit, or whose cited code changed since the

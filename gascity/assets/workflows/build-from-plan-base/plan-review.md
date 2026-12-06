@@ -51,6 +51,11 @@ marker `[unrun]`. A command with neither is `changes_required`: name it and quot
 the plan line. A plan whose `[unrun]` sequence an acceptance criterion depends on
 and that first runs it in the last work item is a `must-address` note.
 
+A decomposition or plan decision that overrides a per-item rule (the head commit
+carries `[skip ci]`, one push per item) must name every gate that enforces that
+rule, and whether the override passes it. An override with an unnamed gate is a
+`must-address` note (gc-7ecy9q).
+
 Check the requirements and the plan against the rig's product invariants
 (gc-4asa1t; R19 shipped `isAccountType = row.level === 0` because a design
 prompt said so and nothing checked it). Before the verdict, read the section

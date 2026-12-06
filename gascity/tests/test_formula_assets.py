@@ -3120,6 +3120,27 @@ class FormulaAssetTests(unittest.TestCase):
                 self.assertIn("{{plan_path}}", text)
                 self.assertIn("every file\nunder `decompose/`", text)
 
+    def test_p2_plan_and_decompose_prompts_carry_the_kaizen_rules(self) -> None:
+        """gc-rj3y7l, gc-pan2mo, gc-4ej42j, gc-lznew2, gc-7ecy9q: each rule is in the prompts that own it."""
+        w = pathlib.Path(__file__).resolve().parents[1] / "assets/workflows"
+
+        def read(name: str) -> str:
+            return " ".join((w / name).read_text(encoding="utf-8").split())
+
+        for plan in ("build-from-plan-base/plan.md", "build-basic/plan.md"):
+            for fragment in ("found by run", "[unrun]", "REMOVED and ADDED"):
+                with self.subTest(doc=plan, fragment=fragment):
+                    self.assertIn(fragment, read(plan))
+        for review in ("build-from-plan-base/plan-review.md", "build-basic/plan-review.md"):
+            for fragment in ("Reject an unmarked command", "must name every gate that enforces that rule"):
+                with self.subTest(doc=review, fragment=fragment):
+                    self.assertIn(fragment, read(review))
+        self.assertIn("gc.failure_class=hard", read("build-from-plan-base/plan.md"))
+        self.assertIn("plan_questions_open", read("build-from-plan-base/prepare-decompose.md"))
+        for decompose in ("build-from-decompose-base/decompose.md", "build-basic/decompose.md"):
+            with self.subTest(doc=decompose):
+                self.assertIn("names every gate that enforces that rule", read(decompose))
+
     def test_checkpoint_push_steps_check_the_skip_ci_tag_with_the_gate_pattern(self) -> None:
         """gc-5y2kzi: the tag is checked before the push job, with the pattern handoff-commit-ancestor.sh uses."""
         pack_root = pathlib.Path(__file__).resolve().parents[1]
