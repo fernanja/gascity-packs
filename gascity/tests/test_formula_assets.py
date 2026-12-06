@@ -3803,6 +3803,39 @@ class FormulaAssetTests(unittest.TestCase):
         )
         self.assertEqual(load_formula(root, "build-base")["vars"]["review_verification_scope"]["default"], "scoped")
 
+    # gc-5vf5vp (2026-12-06): a publisher ended its turn after starting a CI wait
+    # as a detached shell loop and sat 35 minutes on a green pull request; an
+    # implementation worker lost a test run the same way. Nothing re-invokes a
+    # Claude session when a process it left behind ends, only a harness-tracked
+    # background task does.
+    def test_workers_wait_with_tracked_tasks_and_never_a_detached_loop(self) -> None:
+        root = pathlib.Path(__file__).resolve().parents[1]
+        fragment = self._flat(
+            (root / "fragments/template-fragments/gc-role-worker.template.md").read_text(encoding="utf-8")
+        )
+        shell = fragment[fragment.index("## Shell commands"):fragment.index("## Where the rig is")]
+        for text in (
+            "To wait for CI or for any long command, make the wait itself a harness-tracked background task",
+            "(the command as it is, no `&` after it)",
+            "or poll in foreground calls of under 60 seconds each",
+            "Never start a loop or a test run with `&`, or as a nested `( ... ) &`, inside one shell call and then end your turn",
+            "nothing wakes the session when that process ends",
+            "When your role's prompt names a job runner or a bounded wait command, use that.",
+        ):
+            with self.subTest(fragment=text):
+                self.assertIn(text, shell)
+        # The direct-implement publish step names the same bounded wait command as
+        # build-base/publish.md (gc-v6a1t4), and says how to run it.
+        for doc in ("implement/publish.md", "build-base/publish.md"):
+            flat = self._flat((root / "assets" / "workflows" / doc).read_text(encoding="utf-8"))
+            with self.subTest(doc=doc):
+                self.assertIn(BOUNDED_CI_WAIT_COMMAND, flat)
+        publish = self._flat((root / "assets/workflows/implement/publish.md").read_text(encoding="utf-8"))
+        self.assertIn("Run that command itself as a harness-tracked background task", publish)
+        self.assertIn("never start it with `&` or inside a nested `( ... ) &` and then end the turn", publish)
+        self.assertLess(publish.index(BOUNDED_CI_WAIT_COMMAND), publish.index("pr-ci-green.sh --repo"))
+        self.assertLess(publish.index("pr-ci-green.sh --repo"), publish.index("`gh pr ready <number>`"))
+
     def test_repair_decision_and_fix_plan_skip_unblocking_live_suite_items(self) -> None:
         root = pathlib.Path(__file__).resolve().parents[1]
         decide = self._flat(

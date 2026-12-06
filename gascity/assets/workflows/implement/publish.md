@@ -15,8 +15,17 @@ opened no pull request (reviewer-first, gc-gef2p8): this step runs CI, once.
 Push the commit being published WITHOUT the skip tag (an empty commit
 `chore: run CI` on top is acceptable when it carries the tag), open the pull
 request as a draft with the source bead id in the title, wait for every
-required check on the head sha (`pr-ci-green.sh --repo <owner>/<repo> --pr <n>
---commit <sha>` in manual mode must print `PASS`), and mark it ready
+required check on the head sha with one bounded command (gc-v6a1t4), run from
+the launcher rig root:
+`perl -e '$t=shift; $p=fork; exec @ARGV unless $p; $SIG{ALRM}=sub{kill "TERM",$p; exit 124}; alarm $t; waitpid $p,0; exit($? & 127 ? 128+($? & 127) : $?>>8)' 1500 gh pr checks <number> --watch --interval 30`
+(exit 0: all checks green, 1: a check failed, 124: the 25-minute bound ended,
+so judge and wait again, three waits at most, 128 or more: `gh` was ended by a
+signal, run it again). Run that command itself as a harness-tracked background
+task, whose end wakes the session; never start it with `&` or inside a nested
+`( ... ) &` and then end the turn, because nothing wakes the session when that
+ends (2026-12-06: a publisher sat 35 minutes on a green pull request). Then judge the head sha
+(`pr-ci-green.sh --repo <owner>/<repo> --pr <n> --commit <sha>` in manual mode
+must print `PASS`), and mark it ready
 (`gh pr ready <number>`) on green. A red required check is reported, not
 retried: record the failing check names on the workflow root as
 `gc.build.publish_ci_failures`, leave the draft a draft and close this step

@@ -132,7 +132,13 @@ def assert_clean_worker_render(prompt: str, persona_heading: str) -> None:
     assert "CLAIMED_CONTINUATION_GROUP" in prompt
     assert 'gc bd update "$CLAIMED_BEAD_ID"' in prompt
     # 21072ef4 replaced the continuation-group gate with the claim's own action.
-    assert "is the only authoritative stop/go signal" in " ".join(prompt.split())
+    flat = " ".join(prompt.split())
+    assert "is the only authoritative stop/go signal" in flat
+    # gc-5vf5vp: a wait is a harness-tracked task or short foreground calls,
+    # never a detached loop (a publisher sat 35 minutes on a green pull request).
+    assert "make the wait itself a harness-tracked background task" in flat
+    assert "poll in foreground calls of under 60 seconds each" in flat
+    assert "Never start a loop or a test run with `&`, or as a nested `( ... ) &`" in flat
 
 
 def test_city_scoped_gascity_registers_claim_command_from_rig(

@@ -304,6 +304,15 @@ anything single-lane behind it in the same drain, with no automatic
 recovery (2026-08-23, gcas-ddqmia: `make start` ran `docker compose up`
 with no `-d` and blocked a claim for 8h+ this way).
 
+To wait for CI or for any long command, make the wait itself a
+harness-tracked background task (the command as it is, no `&` after it), or
+poll in foreground calls of under 60 seconds each. Never start a loop or a
+test run with `&`, or as a nested `( ... ) &`, inside one shell call and then
+end your turn: when the call returns, nothing wakes the session when that
+process ends, and nothing re-invokes you (2026-12-06: a publisher sat 35
+minutes on a green pull request; an implementation worker lost a test run).
+When your role's prompt names a job runner or a bounded wait command, use that.
+
 Never scan the whole host: no `find /`, `grep -r /`, `du /` or any walk of
 `/` or `$HOME`, foreground or background. The host is shared; one
 whole-disk `find` left in a background shell ran 13 minutes at half a core
