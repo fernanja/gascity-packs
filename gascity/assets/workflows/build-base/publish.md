@@ -37,7 +37,11 @@ No-change hand-off (gc-zb2a13): when the remote branch already equals the
 approved commit, "no push needed" holds only if that commit carries no skip-CI
 tag and has at least one workflow run; otherwise push the empty `chore: run CI`
 commit. The pull request is marked ready only on `PASS` for its current head
-sha, never on "no failures": zero check runs is not ready.
+sha, never on "no failures": zero check runs is not ready. A head with zero
+runs is reported by the judge as `FAIL ZERO-RUNS` (gc-1wa00k): send one more
+event (`gh pr update-branch` when behind, else `gh pr ready` on an approved
+draft, else a second empty commit), judge again, and fail hard only if the head
+still has no run; the full protocol has the order and the metadata key.
 
 The full protocol is in `assets/workflows/build-from-review-base/publish.md`.
 

@@ -243,7 +243,21 @@ shapes GitHub returns (never parse `statusCheckRollup` by hand):
    1: a check failed) and ends after 25 minutes (status 124), so it is not a
    blocking command of the kind the shell rules forbid. Status 128 or more
    means `gh` was ended by a signal: run it again. "No checks reported" means
-   CI has not registered: wait a minute and run it again. A check that is
+   CI has not registered: wait a minute and run it again. If the judge in step 2
+   prints `FAIL ZERO-RUNS` (the head has no check run and no workflow run: CI was
+   never triggered, gc-1wa00k), send ONE more event, then wait and judge again;
+   waiting alone never starts CI. Order of tries: (1) the branch is behind the
+   default branch: `gh pr update-branch <number>` (a server-side merge commit,
+   runs start within a minute); (2) the pull request is a draft, its review
+   approved and the head tree equals the reviewed tree: `gh pr ready <number>`
+   (it starts the `pull_request` runs, and step 3's ready gate is met only after
+   a `PASS`: on a head with no run `gh pr ready --undo <number>` follows at once if
+   the judge does not pass); (3) otherwise a second empty commit pushed now that
+   the pull request exists (the first one can land before the pull request does
+   and start nothing). Record the try as `gc.build.publish_zero_runs_event=<1|2|3>`
+   on the workflow root: a value already there means the event was spent, so a
+   head that still has no run fails this step hard (`gc.build.publish_reason=ci_never_registered`).
+   A check that is
    running after the wrapper ends gets another bounded wait, three waits at
    most. A check that sat `queued` or `waiting` through a whole wait is stuck
    (gc-cs86us): rerun it ONCE, then wait once more. Find the run:

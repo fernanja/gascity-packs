@@ -766,6 +766,24 @@ class ImplementationHandoffTests(PrCiGreenTestCase):
 
         self.assert_fail(self.fx.run(), f"no check has reported on {self.fx.head[:12]}")
 
+    def test_zero_runs_is_its_own_status_with_the_one_more_event_recipe(self) -> None:
+        self.fx.checks([], workflow_runs=[])
+
+        result = self.fx.run()
+
+        self.assert_fail(
+            result,
+            "FAIL ZERO-RUNS",
+            "gh pr update-branch",
+            "gh pr ready",
+            "a second empty commit",
+        )
+
+    def test_a_red_check_is_not_reported_as_zero_runs(self) -> None:
+        self.fx.checks([check_run("ci-gate", conclusion="failure")])
+
+        self.assertNotIn("ZERO-RUNS", self.fx.run().stderr)
+
     def test_repository_without_ci_is_an_explicit_skip(self) -> None:
         self.fx.checks([])
         self.fx.route(f"repos/{REPO}/actions/workflows?per_page=1", {"total_count": 0})

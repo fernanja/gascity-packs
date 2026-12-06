@@ -172,6 +172,15 @@ class NotOnGitHub(GateFailure):
     """GitHub does not know the object asked for (HTTP 404 or 422)."""
 
 
+class ZeroRuns(GateFailure):
+    """The head has no check run and no workflow run at all: CI was never triggered (gc-1wa00k).
+
+    Its own status, ZERO-RUNS, because the answer differs from a red or an unfinished check: waiting does
+    not help and a rerun has nothing to rerun. The publish step sends one more event (publish.md, "Zero
+    runs") and only then fails. The exit code stays 1.
+    """
+
+
 class Refused(GateFailure):
     """GitHub refused to show the object (HTTP 403 that is not a rate limit)."""
 
@@ -808,10 +817,13 @@ def evaluate(
         if isinstance(workflows, dict) and workflows.get("total_count") == 0:
             raise Skip(f"{repo} has no workflows and no check has reported on {sha[:12]} ({label})")
         if conflict:
-            raise GateFailure(f"{label} head {sha[:12]}: no check has reported. {conflict}")
-        raise GateFailure(
-            f"no check has reported on {sha[:12]} ({label}) yet. CI has not started or has not registered: "
-            "wait for the checks to appear and finish, then close the step again"
+            raise ZeroRuns(f"ZERO-RUNS {label} head {sha[:12]}: no check has reported. {conflict}")
+        raise ZeroRuns(
+            f"ZERO-RUNS no check has reported on {sha[:12]} ({label}) yet. CI has not started or has not registered. "
+            "Wait one minute and judge again; if the head still has no run, send one more event, once, in this order: "
+            f"(1) the branch is behind {base_ref or 'the base'}: gh pr update-branch; (2) a draft with an approved review and "
+            "the head tree equal to the reviewed tree: gh pr ready; (3) otherwise a second empty commit now that the pull "
+            "request exists. Then wait and judge again; fail hard only when the head has no run after that"
         )
 
     base = BaseBranch(gh, repo, base_ref)
