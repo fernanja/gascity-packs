@@ -245,8 +245,16 @@ shapes GitHub returns (never parse `statusCheckRollup` by hand):
    means `gh` was ended by a signal: run it again. "No checks reported" means
    CI has not registered: wait a minute and run it again. A check that is
    running after the wrapper ends gets another bounded wait, three waits at
-   most; a check that sat `queued` or `waiting` through a whole wait is stuck:
-   fail this step as a hard failure naming it, do not wait again.
+   most. A check that sat `queued` or `waiting` through a whole wait is stuck
+   (gc-cs86us): rerun it ONCE, then wait once more. Find the run:
+   `gh run list --commit <gc.build.publish_pushed_commit> --json databaseId,name,status,url --jq '.[] | select(.status=="queued" or .status=="waiting")'`;
+   then `gh run cancel <run-id>`, wait until `gh run view <run-id> --json status --jq .status`
+   prints `completed`, then `gh run rerun <run-id>`. Record the run id and URL
+   in this step's notes and on the workflow root as `gc.build.publish_ci_rerun_run_id`
+   (a run id already recorded there means the rerun was spent: do not rerun
+   again). If the rerun's check sits `queued` or `waiting` through its whole
+   wait too, fail this step as a hard failure naming the check and the run id,
+   do not wait again.
 2. Judge: `"$(gc formula list --json | python3 -c 'import json,os,sys; c=[os.path.join(os.path.dirname(p),"assets/scripts/checks/pr-ci-green.sh") for p in json.load(sys.stdin)["search_paths"]]; print([p for p in c if os.path.isfile(p)][-1])')" --repo <owner>/<repo> --pr <number> --commit <gc.build.publish_pushed_commit>`.
    Run from the launcher rig root. `PASS` means every required check on that
    head is complete and green (a failure the base branch also has passes with a

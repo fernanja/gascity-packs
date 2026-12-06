@@ -22,7 +22,11 @@ request. Publish runs after `review` approved and `finalize` passed, and it:
    25-minute bound ended (judge, then wait again, three waits at most), 128 or
    more `gh` was ended by a signal (run it again). It is a bounded command, not
    a blocking one. `pr-ci-green.sh` prefixes every line it prints with
-   `pr-ci-green:`; the verdict is `PASS` or a `FAIL` line with exit 1;
+   `pr-ci-green:`; the verdict is `PASS` or a `FAIL` line with exit 1. A check
+   that sat `queued` or `waiting` through a whole wait is rerun once (cancel the
+   run, then `gh run rerun <run-id>`, run id recorded), then waited on once
+   more, then the step fails hard naming the run id (gc-cs86us; commands in the
+   full protocol);
 4. marks the pull request ready on green;
 5. on a red required check, records the failing check names on the workflow
    root as `gc.build.publish_ci_failures`, leaves the pull request a draft and
