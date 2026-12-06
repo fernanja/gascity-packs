@@ -60,11 +60,17 @@ jobs:
           # deletes that section. A dev gc already reports zero for it, so
           # pinning them would waive findings most contributors never see.
           # Refute: gc lint oversight-rig  (0 findings on main, 4 on v1.4.1)
-          for pack in gascity gascity/roles bmad compound-engineering gstack superpowers profiler \
+          # `gascity` itself is not in this loop: gc lint resolves a prompt's
+          # fragments from the pack it is given, so linting the parent reports
+          # `template "gc-role-worker" not defined` for every prompt of the nested
+          # roles pack, which imports the fragment itself and lints clean on its own
+          # (gascity/roles below). tests/test_gascity_lint_findings.py pins that one
+          # finding set and fails on any other, or when the linter stops reporting it.
+          for pack in gascity/fragments gascity/roles bmad compound-engineering gstack superpowers profiler \
                       pr-pipeline slack-channel slack-full slack-mini; do
             "$GC_BIN" lint "$pack"
           done
-          GC_TEST_BIN="$GC_BIN" python3 -m pytest tests/test_gc_role_prompt_integration.py -q
+          GC_TEST_BIN="$GC_BIN" python3 -m pytest tests/test_gc_role_prompt_integration.py tests/test_gascity_lint_findings.py -q
 
       # Installed, not parsed. `gc lint` above reads each pack on its own and
       # the per-pack suites read their own TOML; neither can say what gc does
