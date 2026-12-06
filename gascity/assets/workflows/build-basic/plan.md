@@ -94,6 +94,13 @@ run it, never the last. A command whose output goes into evidence says what must
 not be quoted (for example the other servers' lines of `claude mcp list`, one of
 which carries a token in its URL).
 
+Spec deltas (gc-4ej42j). When the change rewrites a requirement of an openspec
+spec, the plan says per requirement which delta form it takes: a requirement
+whose scenarios are no longer true is REMOVED and ADDED under a new name;
+MODIFIED only when every scenario name the current spec has stays, because
+`openspec validate --strict` refuses a MODIFIED block that omits a scenario the
+current spec still has (two builds lost 27 minutes to it).
+
 Stale bundled items are blocking. Re-check each bundled bead, bug report, or
 cited `file:line`: `gc bd show <id>`, and the cited lines on the current base
 branch. One closed with a fixing commit, or whose cited code changed since the
