@@ -3155,6 +3155,26 @@ class FormulaAssetTests(unittest.TestCase):
                 self.assertIn(fragment, text)
         self.assertLess(text.index("Mutate only in a scratch worktree"), text.index("Accept a fix for an intermittent"))
 
+    def test_review_finalize_stamps_a_docs_only_fix_pass_and_apply_narrows_wording_only(self) -> None:
+        """gc-14ie59: a docs-only tail after the approved subject is stamped; any other delta re-enters review."""
+        w = pathlib.Path(__file__).resolve().parents[1] / "assets/workflows/build-basic-review"
+
+        def read(name: str) -> str:
+            return " ".join((w / name).read_text(encoding="utf-8").split())
+
+        apply_text = read("{target}.apply-review-findings.md")
+        for fragment in ("`Subject: <git rev-parse HEAD> on <branch>`", "Delta since the approved subject:", "set `iterate` instead"):
+            with self.subTest(doc="apply", fragment=fragment):
+                self.assertIn(fragment, apply_text)
+        finalize = read("{target}.md")
+        for fragment in (
+            "subject advanced by a wording-only fix pass",
+            "lists only documentation files",
+            "write `status: changes_required`",
+        ):
+            with self.subTest(doc="finalize", fragment=fragment):
+                self.assertIn(fragment, finalize)
+
     def test_checkpoint_push_steps_check_the_skip_ci_tag_with_the_gate_pattern(self) -> None:
         """gc-5y2kzi: the tag is checked before the push job, with the pattern handoff-commit-ancestor.sh uses."""
         pack_root = pathlib.Path(__file__).resolve().parents[1]

@@ -14,8 +14,16 @@ Resolve the sha fresh right now from the implementation worktree named in the
 review context, `git -C <worktree> rev-parse HEAD` -- never copied from the
 setup step's value, an earlier pass, `gc.build.handoff_commit` or any other
 prior record (the fix pass advances the branch after setup recorded its
-value). Verify it equals the sha on the synthesis's `Subject:` line; when they
-differ, the approval does not cover the head: do not approve, write
+value). Verify it equals the sha on the synthesis's `Subject:` line. When they
+differ, the head may still be covered (gc-14ie59): read the review-fix summary
+(`code_review.output_path` of the latest apply lane); the approval covers the head
+only when its `Subject:` line equals the head AND
+`git -C <worktree> diff --name-only <synthesis subject>..<head>` lists only
+documentation files (`*.md`, `*.rst`, `*.txt`, or paths under `docs/` or
+`plans/`) that the synthesis's required fixes name. Then stamp the head as
+`gc.build.review_subject_commit` and `subject_commit`, and say in the report
+"subject advanced by a wording-only fix pass: <files>". Any other difference means
+the approval does not cover the head: do not approve, write
 `status: changes_required`. When the worktree is gone, use
 `gc.build.handoff_commit` and say so in the report (gc-185gyl). Put the same
 sha in the review report front matter as `subject_commit: <sha>`; publish

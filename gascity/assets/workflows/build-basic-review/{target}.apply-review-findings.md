@@ -25,6 +25,18 @@ summary, and set `code_review.verdict=done` instead of starting another review
 loop. A pass that changes code or test behaviour always sets `iterate` so the
 lanes re-review it; this rule never skips that.
 
+The wording-only `done` moves the branch head past the commit the synthesis
+judged, and the finalize step has to be able to see that the move is harmless
+(gc-14ie59: a docs-only fix commit after an approval made the final report
+`changes_required` and the publish fail closed on an approved 51-file change).
+So after committing, write two lines in the review-fix summary:
+`Subject: <git rev-parse HEAD> on <branch>` and
+`Delta since the approved subject: <git diff --name-only <synthesis subject>..HEAD>`.
+The `done` stands only when every file in that delta is a documentation file
+(`*.md`, `*.rst`, `*.txt`, or a path under `docs/` or `plans/`). When any other
+file changed (a code comment counts), set `iterate` instead, so a lane
+re-approves the new head.
+
 A fix for an intermittent or timing failure needs the pre-fix code failing
 and the post-fix code passing under the same reproduction method. If a finding
 is marked `cannot_reproduce`, or you cannot make the pre-fix code fail, do not
