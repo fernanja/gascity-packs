@@ -17,6 +17,10 @@ formula_compiler = ">=2.0.0"
 description = "Role target used to apply starter review findings."
 default = "gc.implementation-worker"
 
+[vars.review_verification_scope]
+description = "Reviewer verification breadth for the starter review lanes: scoped (default) or full (owner sets it for a release)."
+default = "scoped"
+
 [[template]]
 id = "{target}.setup-build-basic-review"
 title = "Prepare build-basic starter review"

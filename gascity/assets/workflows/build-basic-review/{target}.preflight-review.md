@@ -29,6 +29,18 @@ For each implementation worktree listed in the review context:
 3. Record the exact command run, its exit code, and (on failure) enough of the
    tail output to act on.
 
+**Verification breadth (gc-65qlw7).** Your own test runs are set by
+`review_verification_scope` = `{{review_verification_scope}}`. `scoped` (the
+default): run the non-browser suites the change needs, and the browser specs
+only for the files the branch changed, on the rig's gate devices (ascent:
+`make preflight-fast` stage 18 does exactly this). Never run the whole browser
+suite or the whole device matrix locally, and never the whole real-server
+collection: the pull request's CI and the rig's weekly full-matrix run are the
+backstop. `full` is set by the owner for a release: it adds the complete browser
+suite on every configured device profile and the rig's real-server suites, once
+each. A lane whose verdict is already `iterate` runs no further suite: write the
+finding and close.
+
 Write concrete findings under the build artifact root. A failing worktree is a
 real product defect, not missing evidence — do not describe it as missing
 proof; describe what failed and where.

@@ -3737,6 +3737,67 @@ class FormulaAssetTests(unittest.TestCase):
                 with self.subTest(file=rel, stale=stale):
                     self.assertNotIn(stale, flat)
 
+    # gc-65qlw7 (recurred 2026-12-06, gc-w9uum9): the starter review lanes had no
+    # breadth rule, and an acceptance reviewer ran the whole component browser
+    # matrix (362 files on 4 devices, 143 min). Every review prompt that tells a
+    # reviewer to run tests carries the `review_verification_scope` rule; the
+    # three starter lanes carry one identical block.
+    BREADTH_START = "**Verification breadth (gc-65qlw7).**"
+    BREADTH_END = "finding and close."
+    BREADTH_COPIES = (
+        "assets/workflows/build-base/review.md",
+        "assets/workflows/build-from-review-base/review.md",
+        "assets/workflows/fix-loop-base/re-review.md",
+        "assets/workflows/review/write-report.md",
+    )
+    STARTER_LANES = tuple(
+        f"assets/workflows/build-basic-review/{{target}}.{name}.md"
+        for name in ("acceptance-review", "test-evidence-review", "preflight-review")
+    )
+
+    def test_review_breadth_rule_reaches_every_review_lane(self) -> None:
+        root = pathlib.Path(__file__).resolve().parents[1]
+        canonical = (root / self.STARTER_LANES[0]).read_text(encoding="utf-8")
+        start = canonical.index(self.BREADTH_START)
+        end = canonical.index(self.BREADTH_END, start) + len(self.BREADTH_END)
+        raw = canonical[start:end]
+        block = self._flat(raw)
+        for fragment in (
+            "`review_verification_scope` = `{{review_verification_scope}}`",
+            "`scoped` (the default)",
+            "the browser specs only for the files the branch changed",
+            "Never run the whole browser suite or the whole device matrix locally",
+            "never the whole real-server collection",
+            "the pull request's CI and the rig's weekly full-matrix run are the backstop",
+            "`full` is set by the owner for a release",
+            "A lane whose verdict is already `iterate` runs no further suite",
+        ):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, block)
+        # The three starter lanes carry the block byte for byte.
+        for rel in self.STARTER_LANES:
+            with self.subTest(lane=rel):
+                self.assertIn(raw, (root / rel).read_text(encoding="utf-8"))
+        # Every review prompt, starter or not, keys its breadth on the variable.
+        for rel in (*self.BREADTH_COPIES, *self.STARTER_LANES):
+            flat = self._flat((root / rel).read_text(encoding="utf-8"))
+            with self.subTest(file=rel):
+                self.assertIn("{{review_verification_scope}}", flat)
+                self.assertIn("`scoped`", flat)
+                self.assertIn("`full`", flat)
+                self.assertRegex(flat, r"(?i)(never|not) (run )?(the )?(whole|full) browser suite")
+        # The variable reaches the lanes: declared on the expansion with the
+        # same default, and passed by build-basic from its own (build-base) value.
+        review = load_formula(root, "build-basic-review")
+        self.assertEqual(review["vars"]["review_verification_scope"]["default"], "scoped")
+        build_basic = load_formula(root, "build-basic")
+        review_step = next(step for step in build_basic["steps"] if step["id"] == "review")
+        self.assertEqual(
+            review_step["expand_vars"]["review_verification_scope"],
+            "{{review_verification_scope}}",
+        )
+        self.assertEqual(load_formula(root, "build-base")["vars"]["review_verification_scope"]["default"], "scoped")
+
     def test_repair_decision_and_fix_plan_skip_unblocking_live_suite_items(self) -> None:
         root = pathlib.Path(__file__).resolve().parents[1]
         decide = self._flat(
@@ -4292,6 +4353,7 @@ class FormulaAssetTests(unittest.TestCase):
             review_step["expand_vars"],
             {
                 "implementation_target": "{{implementation_target}}",
+                "review_verification_scope": "{{review_verification_scope}}",
             },
         )
         self.assertEqual(review_step["needs"], ["summarize-implementation"])
