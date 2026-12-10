@@ -224,6 +224,14 @@ Trace front matter must use the validator shape exactly:
   `hash: bead:<source-anchor-id>`. For changed files or upstream build
   artifacts, use repo-relative paths and scheme-qualified hashes such as
   `sha256:<digest>` or `git:<revision>`.
+- A file outside the repository (a context, requirements, summary or item
+  report file in the artifact directory, for example the city's
+  `plans/<dir>/`) is named by its absolute path. A relative `path` never
+  contains a `..` segment: the validator refuses it with
+  `trace.upstream[N].path must not escape the artifact root`, and a path from
+  the worktree to the artifact directory always climbs out with `..`
+  (gc-3d27ce: five of five summaries were refused once for
+  `../../../../../plans/<dir>/context.md` on 2026-12-09/10).
 - If an upstream entry lists `ids`, every listed id must appear exactly once in
   `trace.coverage` and in the Markdown coverage table with the same status.
 - Coverage statuses are not artifact statuses. Use `covered` for satisfied
