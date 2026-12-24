@@ -29,7 +29,8 @@ Jon 2026-10-19, gc-65qlw7):
   once (ascent: `make preflight-fast`, which includes the full jsdom/unit
   suite, plus `make test` for the full Django suite) and the browser specs
   only for the files the hand-off changed, on each configured device profile
-  (ascent: `make preflight-fast` stage 18 does exactly this). Do not run the
+  (ascent: `make preflight-fast` stage 18 does exactly this). Gate order (gcas-uvth2fg, 2026-12-24): run the gates one at a time, never side by side. First the fast gate, alone, as a job (ascent: `jobctl submit --kind preflight-fast --bead <your claimed bead>`), and wait for it to end; then the Django suite as a job (ascent: `jobctl submit --kind test-suite --bead <your claimed bead>`, never a direct `make test`: the job queue cannot see a direct run, so it cannot hold a gate back on a loaded host); only then start the dev stack and the browser probe and specs. Two reviews of one build ran `make test` beside the fast gate; both gates failed at the jsdom stage on files the branch did not change (load1 21 and 26 on 15 cores), each cost a fix loop, and the same commit passed alone at load1 7.
+  Do not run the
   full browser suite or the full device matrix locally: pre-GA, re-running
   low-risk redundant tests costs hours per review and host-wide load; the
   rig's weekly CI run of the complete browser matrix is the backstop

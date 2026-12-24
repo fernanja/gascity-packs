@@ -35,7 +35,8 @@ lacks installed dependencies, are under "Where to work" in this pack's
 
 Probe the fixed behaviour in a browser from that worktree against the available
 seeded stack, then verify at the breadth set by `review_verification_scope` =
-`{{review_verification_scope}}` (Jon, 2026-10-19, gc-65qlw7). `scoped` (default
+`{{review_verification_scope}}` (Jon, 2026-10-19, gc-65qlw7). Gate order (gcas-uvth2fg, 2026-12-24): run the gates one at a time, never side by side. First the fast gate, alone, as a job (ascent: `jobctl submit --kind preflight-fast --bead <your claimed bead>`), and wait for it to end; then the Django suite as a job (ascent: `jobctl submit --kind test-suite --bead <your claimed bead>`, never a direct `make test`: the job queue cannot see a direct run, so it cannot hold a gate back on a loaded host); only then start the dev stack and the browser probe and specs. Two reviews of one build ran `make test` beside the fast gate; both gates failed at the jsdom stage on files the branch did not change (load1 21 and 26 on 15 cores), each cost a fix loop, and the same commit passed alone at load1 7.
+`scoped` (default
 pre-GA): run once the rig's full NON-browser test suites (ascent: `make
 preflight-fast` plus `make test`) and the browser specs only for the files the
 fix changed, on each configured device profile (ascent: `make preflight-fast`
