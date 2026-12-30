@@ -460,6 +460,12 @@ PLAN_REVIEW_GATE = (
     "gc.build.plan_review.v1",
     "gc.build.plan_review_path,gc.var.plan_review_path",
 )
+# gc-4yvjm7: build-basic and build-base record the plan review under the key
+# their decompose step reads, so the gate looks there first.
+FULL_BUILD_PLAN_REVIEW_GATE = (
+    "gc.build.plan_review.v1",
+    "gc.build.plan_review_report_path,gc.build.plan_review_path,gc.var.plan_review_path",
+)
 DECOMPOSITION_GATE = (
     "gc.build.decomposition.v1",
     "gc.build.decomposition_path,gc.var.decomposition_path",
@@ -489,6 +495,7 @@ AGGREGATE_SUMMARY_GATE = (
 BUILD_ARTIFACT_VALIDATION_GATES = {
     ("build-base", "requirements"): REQUIREMENTS_GATE,
     ("build-base", "plan"): PLAN_GATE,
+    ("build-base", "plan-review"): FULL_BUILD_PLAN_REVIEW_GATE,
     ("build-base", "decompose"): DECOMPOSITION_GATE,
     ("build-base", "summarize-implementation"): ROOT_IMPLEMENTATION_SUMMARY_GATE,
     ("build-base", "review"): BUILD_REVIEW_GATE,
@@ -509,6 +516,7 @@ BUILD_ARTIFACT_VALIDATION_GATES = {
     # re-declare its gate instead of assuming inheritance.
     ("build-basic", "requirements"): REQUIREMENTS_GATE,
     ("build-basic", "plan"): PLAN_GATE,
+    ("build-basic", "plan-review"): FULL_BUILD_PLAN_REVIEW_GATE,
     ("build-basic", "decompose"): DECOMPOSITION_GATE,
     ("build-basic-review", "{target}"): BUILD_REVIEW_GATE,
     ("build-basic", "finalize"): FINAL_REPORT_GATE,
@@ -6850,7 +6858,7 @@ description = "Override sink that writes the base triage report contract."
                 self.assertIn(f"The schema id of this artifact is `{schema}` (never the file name)", line)
                 self.assertIn(f"`{self.VALIDATOR_RESOLVER} --schema {schema} --path <artifact file>`", line)
                 self.assertIn("`assets/workflows/artifact-validation.md`", line)
-        self.assertEqual(paragraphs, 31)
+        self.assertEqual(paragraphs, 33)
 
         # Consumers: finalize and the prepare-* gates read several artifacts,
         # so they carry the table itself, identical everywhere.
@@ -7498,6 +7506,101 @@ description = "Override sink that writes the base triage report contract."
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("build artifact valid", result.stdout)
+
+    def _plan_review_artifact(self, *, drop_section: str | None = None) -> str:
+        sections = "\n\n".join(
+            "## Coverage\n\n| id | status | where the plan delivers it |\n| --- | --- | --- |\n| AC-1 | covered | step 1 |"
+            if name == "Coverage"
+            else f"## {name}\n\n{name} text."
+            for name in (
+                "Verdict",
+                "Requirement traceability",
+                "Coverage",
+                "Findings",
+                "Must-Address Notes",
+                "Fix Handoff",
+            )
+            if name != drop_section
+        )
+        digest = "a" * 64
+        return (
+            "---\n"
+            "schema: gc.build.plan_review.v1\n"
+            "workflow:\n  id: root\n  formula: build-basic\n"
+            "methodology:\n  pack: gascity\n  name: build-basic\n"
+            "producer:\n  formula: build-basic\n  stage: plan-review\n  attempt: 1\n"
+            "reviewer:\n  stage: plan-review\n  bead_id: step\n  attempt: 1\n"
+            f"plan:\n  path: implementation-plan.md\n  sha256: {digest}\n"
+            f"requirements:\n  path: requirements.md\n  sha256: {digest}\n"
+            "base:\n  branch: main\n  commit: abc1234\n"
+            "verdict: approved\n"
+            "status: approved\n"
+            "trace:\n"
+            "  upstream:\n"
+            f"    - path: implementation-plan.md\n      hash: sha256:{digest}\n"
+            f"    - path: requirements.md\n      hash: sha256:{digest}\n"
+            "  coverage:\n"
+            "    - id: AC-1\n      status: covered\n"
+            "---\n\n"
+            f"{sections}\n"
+        )
+
+    def test_full_build_plan_review_is_gated_at_its_own_step(self) -> None:
+        # gc-4yvjm7: build-basic's plan-review step had no artifact gate. A plan
+        # review without `## Requirement traceability` (gcas-e17vnf1) passed the
+        # step and failed the build at finalize, after implementation and review.
+        # The gate now runs when the step closes, on the key the step records.
+        root = pathlib.Path(__file__).resolve().parents[1]
+        for formula_name in ("build-basic", "build-base"):
+            steps = {node["id"]: node for node in load_formula(root, formula_name)["steps"]}
+            metadata = steps["plan-review"]["metadata"]
+            self.assertEqual(steps["decompose"]["needs"], ["plan-review"])
+            control = json.dumps(
+                [
+                    {
+                        "id": "loop",
+                        "metadata": {
+                            "gc.root_bead_id": "root",
+                            "gc.build.artifact_schema": metadata["gc.build.artifact_schema"],
+                            "gc.build.artifact_path_keys": metadata["gc.build.artifact_path_keys"],
+                        },
+                    }
+                ]
+            )
+            for drop_section, expected_code in ((None, 0), ("Requirement traceability", 1)):
+                with self.subTest(formula=formula_name, drop_section=drop_section):
+                    with tempfile.TemporaryDirectory() as artifact_dir:
+                        artifact = pathlib.Path(artifact_dir) / "plan-review.md"
+                        artifact.write_text(
+                            self._plan_review_artifact(drop_section=drop_section), encoding="utf-8"
+                        )
+                        # The key the prompt tells the reviewer to record.
+                        root_bead = json.dumps(
+                            [{"id": "root", "metadata": {"gc.build.plan_review_report_path": str(artifact)}}]
+                        )
+                        result = self._run_build_artifact_check({"loop": control, "root": root_bead}, "loop")
+                    self.assertEqual(result.returncode, expected_code, result.stdout + result.stderr)
+                    if drop_section is None:
+                        self.assertIn("build artifact valid", result.stdout)
+                    else:
+                        self.assertIn("Requirement traceability", result.stdout + result.stderr)
+
+            prompt = (root / "assets" / "workflows" / formula_name / "plan-review.md").read_text(encoding="utf-8")
+            with self.subTest(formula=formula_name, part="prompt"):
+                self.assertIn("Always write the plan-review artifact, whatever the verdict", prompt)
+                self.assertNotIn("If you write a plan-readiness note", prompt)
+                self.assertIn('--set-metadata "gc.build.plan_review_report_path=<absolute path>"', prompt)
+                for section in (
+                    "`## Verdict`",
+                    "`## Requirement traceability`",
+                    "`## Coverage`",
+                    "`## Findings`",
+                    "`## Must-Address Notes`",
+                    "`## Fix Handoff`",
+                ):
+                    self.assertIn(section, prompt)
+                self.assertLess(prompt.index(MANUAL_BUILD_ARTIFACT_CHECK_COMMAND), prompt.index("Artifact validation:"))
+                self.assertIn("until it prints `build artifact\nvalid`", prompt)
 
     def _item_summary_artifact(self, workflow_id: str) -> str:
         sections = "\n\n".join(
