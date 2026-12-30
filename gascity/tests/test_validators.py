@@ -665,6 +665,8 @@ class CoveragePermitTests(unittest.TestCase):
             "Optional (ask the mayor first; this is CI config): decide whether these specs run in CI.",
             "The other three proposals are held separately.",
             "The decision replaces REQ-2's STOP condition.",
+            "It needs the pull request, so the publish step owns it and adds both run links to the body.",
+            "The two run links are owned by the publisher.",
         )
         own_statements = (
             "`npm audit --omit=optional` shows no advisories for these three packages.",

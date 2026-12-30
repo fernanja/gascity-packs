@@ -110,7 +110,10 @@ PERMIT_CUES: tuple[tuple[str, str], ...] = (
         r"|\b(?:repaired|handled|assembled|done|run|checked|published|decided|triggered|gated|answered|closed|performed) (?:separately |directly |later )?by the mayor\b"
         r"|\bjon's (?:decision|call)\b|\bjon-gated\b|\bneeds (?:jon|the mayor|the owner|a human)\b"
         r"|\b(?:user|product|owner|comms|data)(?:/\w+)? decision\b|\bstanding decisions?\b"
-        r"|\bbelongs to\b|\bds-side\b|\bdesign-side[- ]only\b",
+        r"|\bbelongs to\b|\bds-side\b|\bdesign-side[- ]only\b"
+        # gcas-vh4k6jg: "so the publish step owns it" names another owner inside the build. Only the ownership verb is
+        # a cue: "the publish step marks the pull request ready" is a requirement's own statement.
+        r"|\bthe publish(?:er| step) (?:then |also |alone )?owns\b|\bowned by the publish(?:er| step)\b",
     ),
     (
         "a deferral",
