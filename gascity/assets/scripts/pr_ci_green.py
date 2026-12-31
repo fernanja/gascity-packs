@@ -42,6 +42,13 @@ What green means, for the commit at the pull request head:
 - In gate mode the pull request must still be a draft. A ready, green,
   unreviewed pull request can be merged by a merge sweep before review; only
   the publish step marks it ready.
+- A pull request that carries a hold label is not green, in either mode
+  (gc-3vmat8). A repository may skip its test jobs on a held pull request, and
+  a skipped check counts as green here, so "10 passed, 21 skipped" on a held
+  pull request read PASS and the publish step marked it ready with no test
+  run. The labels are PR_CI_GREEN_HOLD_LABELS (comma-separated; default
+  `gc-hold`; empty switches the rule off). A closed or merged pull request
+  read with --any-state is not refused.
 - Reviewer-first deferral (gc-gef2p8). CI does not run before review: the
   implementation step hands over a local commit, records it as
   gc.build.handoff_commit on the workflow root and makes one `[skip ci]`
@@ -113,6 +120,12 @@ GH_FALLBACK_PATHS = tuple(
         os.pathsep.join(("/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh")),
     ).split(os.pathsep)
     if path
+)
+# Labels that mark a pull request as held (gc-3vmat8). A repository may run a
+# reduced CI tier on such a pull request, so its green checks do not show that
+# the tests ran.
+HOLD_LABELS = tuple(
+    name.strip() for name in os.environ.get("PR_CI_GREEN_HOLD_LABELS", "gc-hold").split(",") if name.strip()
 )
 GH_CALL_TIMEOUT_SECONDS = 60
 GC_CALL_TIMEOUT_SECONDS = 120
@@ -1075,6 +1088,14 @@ def default_branch_of(gh: GitHub, repo: str) -> str:
     return str(info.get("default_branch") or "") if isinstance(info, dict) else ""
 
 
+def hold_labels_on(pull: dict[str, Any]) -> list[str]:
+    """The hold labels an open pull request carries, in HOLD_LABELS order."""
+    if pull.get("state") != "open":
+        return []
+    names = {str(label.get("name") or "") for label in pull.get("labels") or [] if isinstance(label, dict)}
+    return [name for name in HOLD_LABELS if name in names]
+
+
 def check_pull(
     gh: GitHub, repo: str, pull: dict[str, Any], commit: str, *, require_draft: bool, may_push: bool = True, notes: list[str] | None = None
 ) -> str:
@@ -1098,6 +1119,14 @@ def check_pull(
         raise GateFailure(
             f"head mismatch: {label} head is {head[:12]} but the commit handed to review is {commit[:12]}. "
             f"The pull request must carry the commit that was handed over: {remedy}"
+        )
+    held = hold_labels_on(pull)
+    if held:
+        raise GateFailure(
+            f"{label} is held by label {quoted(held)}. A held pull request may run a reduced set of checks, so green checks "
+            "on it do not show that the tests ran, and it is not marked ready on them. "
+            f"Remove the label and wait for the run it starts: gh pr edit {number} --repo {repo} --remove-label {held[0]}. "
+            "If the hold must stay, do not mark the pull request ready: mail the coordinator that it is held"
         )
     base_ref = str((pull.get("base") or {}).get("ref") or "")
     result = evaluate(gh, repo, head, label, base_ref=base_ref, may_push=may_push, notes=notes, pull=pull)

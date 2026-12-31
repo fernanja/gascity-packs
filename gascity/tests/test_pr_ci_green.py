@@ -256,7 +256,16 @@ class Fixture:
         else:
             self.route(path, {"sha": sha or self.head, "commit": {"message": message}})
 
-    def pull(self, *, number: int = 7, head: str | None = None, state: str = "open", draft: bool = True, ref: str = BRANCH) -> dict:
+    def pull(
+        self,
+        *,
+        number: int = 7,
+        head: str | None = None,
+        state: str = "open",
+        draft: bool = True,
+        ref: str = BRANCH,
+        labels: tuple[str, ...] = (),
+    ) -> dict:
         return {
             "number": number,
             "state": state,
@@ -264,6 +273,7 @@ class Fixture:
             "html_url": f"https://github.com/{REPO}/pull/{number}",
             "head": {"sha": head or self.head, "ref": ref},
             "base": {"ref": "main"},
+            "labels": [{"name": name} for name in labels],
         }
 
     def checks(
@@ -1585,6 +1595,64 @@ class EnvironmentTests(PrCiGreenTestCase):
 
     def test_gate_mode_requires_a_bead(self) -> None:
         self.assert_fail(self.fx.run(bead=None), "GC_BEAD_ID is required")
+
+
+class HeldPullRequestTests(PrCiGreenTestCase):
+    """gc-3vmat8: a held pull request ran a reduced tier; `10 passed, 21 skipped` read PASS and publish marked it ready."""
+
+    HELD_TIER = [check_run("ci-gate"), check_run("changes")] + [
+        check_run(name, conclusion="skipped") for name in ("django (1)", "django (2)", "vitest-browser", "e2e")
+    ]
+
+    def test_publish_does_not_read_a_held_pull_request_as_green(self) -> None:
+        self.fx.route(f"repos/{REPO}/pulls/7", self.fx.pull(labels=("dependencies", "gc-hold")))
+
+        result = self.fx.run("--repo", REPO, "--pr", "7", bead=None)
+
+        self.assert_fail(
+            result,
+            f"{REPO}#7 is held by label 'gc-hold'",
+            "do not show that the tests ran",
+            f"gh pr edit 7 --repo {REPO} --remove-label gc-hold",
+        )
+        # Refused on the label alone: the checks were not read.
+        self.assertFalse(any("check-runs" in call for call in self.fx.gh_calls()), self.fx.gh_calls())
+
+    def test_the_same_checks_without_the_label_are_green(self) -> None:
+        self.fx.route(f"repos/{REPO}/pulls/7", self.fx.pull(labels=("dependencies",)))
+        self.fx.checks(self.HELD_TIER)
+
+        self.assert_pass(self.fx.run("--repo", REPO, "--pr", "7", bead=None))
+
+    def test_the_handoff_gate_refuses_a_held_draft_too(self) -> None:
+        self.fx.retag_head()
+        self.fx.implementation_item()
+        self.fx.pulls([self.fx.pull(labels=("gc-hold",))])
+
+        self.assert_fail(self.fx.run(), f"{REPO}#7 is held by label 'gc-hold'")
+
+    def test_a_held_draft_at_a_skip_ci_checkpoint_still_defers_to_publish(self) -> None:
+        # Nothing is judged green here: the deferral says CI has not run yet.
+        self.fx.implementation_item(root_extra={"gc.build.handoff_commit": self.fx.head, "gc.build.handoff_branch": BRANCH})
+        self.fx.pulls([self.fx.pull(labels=("gc-hold",))])
+
+        self.assert_deferred(self.fx.run(), self.fx.head[:12])
+
+    def test_the_labels_are_a_setting_and_empty_switches_the_rule_off(self) -> None:
+        self.fx.route(f"repos/{REPO}/pulls/7", self.fx.pull(labels=("gc-hold", "do-not-merge")))
+        self.fx.checks(self.HELD_TIER)
+
+        self.assert_pass(self.fx.run("--repo", REPO, "--pr", "7", bead=None, env={"PR_CI_GREEN_HOLD_LABELS": ""}))
+        self.assert_fail(
+            self.fx.run("--repo", REPO, "--pr", "7", bead=None, env={"PR_CI_GREEN_HOLD_LABELS": "parked, do-not-merge"}),
+            f"{REPO}#7 is held by label 'do-not-merge'",
+        )
+
+    def test_a_merged_pull_request_that_kept_its_label_can_still_be_inspected(self) -> None:
+        self.fx.route(f"repos/{REPO}/pulls/7", self.fx.pull(state="closed", draft=False, labels=("gc-hold",)))
+        self.fx.checks([check_run("ci-gate")])
+
+        self.assert_pass(self.fx.run("--repo", REPO, "--pr", "7", "--any-state", bead=None))
 
 
 class ManualModeTests(PrCiGreenTestCase):
