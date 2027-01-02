@@ -33,5 +33,5 @@ retried: record the failing check names on the workflow root as
 holds the commit being published, push is still required if that commit
 carries a skip-CI tag or has zero workflow runs (`gh run list --commit <sha>`);
 never mark ready on "no failures", only on `PASS` for the PR's current head
-sha (gc-zb2a13). If neither push nor open_pr is an
+sha (gc-zb2a13). In a rig whose CI tests a draft less (ascent), the pull request is opened ready instead of as a draft: the rule and its two conditions are under "A rig whose CI tests a draft less" in `assets/workflows/build-from-review-base/publish.md`. If neither push nor open_pr is an
 explicit opt-in, close with `gc.outcome=pass` without mutating remotes.

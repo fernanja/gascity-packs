@@ -9,6 +9,20 @@ one re-review caught a missing run, an identical re-review of a different item
 did not. Running it here, independently, removes the dependence on anyone's
 attention or self-report.
 
+**A recorded pass is the run (owner's rule, Jon 2026-12-29, gc-7rxern).** The one substitute for
+running the gate here is a pass the rig's job runner recorded for exactly the
+commit under review: the runner writes that record, not a worker, so it does
+not depend on anyone's attention. Before step 2, in each worktree, ask for it
+(ascent: `jobctl status --kind preflight-fast --commit "$(git rev-parse HEAD)"`;
+exit 0 and a `passed` line). When it is there, record the job id and its
+duration as the run and do not run the gate again. On a later pass of this
+review loop the head is a fix commit: at `review_verification_scope` =
+`scoped` (`{{review_verification_scope}}` here) run no gate for it either when
+the commit the fix was made on has the recorded pass; approve on that record
+plus the fix pass's own checks in the review-fix summary, each with exit code
+0, and set `iterate` when one of them is missing or failed. When no record
+exists, run the gate as step 2 says.
+
 Before running anything, read `gc.build.code_review_context_path` from the
 workflow root bead and use its `## Implementation Worktrees` section as the
 authority for where commands must run. `gc.work_dir` is the launcher rig root,
@@ -24,8 +38,11 @@ For each implementation worktree listed in the review context:
 
 1. `cd "$WORKTREE"` and verify `pwd -P` equals that worktree before running
    anything.
-2. Run `make preflight-fast` if the worktree's Makefile defines that target,
-   otherwise `make preflight`.
+2. Unless a recorded pass stands in for it (above), run `make preflight-fast`
+   if the worktree's Makefile defines that target, otherwise `make preflight`.
+   Where the rig has a job runner, run it as a job and wait for it to end
+   (ascent: `jobctl submit --kind preflight-fast --bead <your claimed bead>`),
+   never as a direct `make` beside another gate.
 3. Record the exact command run, its exit code, and (on failure) enough of the
    tail output to act on.
 

@@ -41,7 +41,7 @@ sha, never on "no failures": zero check runs is not ready. A head with zero
 runs is reported by the judge as `FAIL ZERO-RUNS` (gc-1wa00k): send one more
 event (`gh pr update-branch` when behind, else `gh pr ready` on an approved
 draft, else a second empty commit), judge again, and fail hard only if the head
-still has no run; the full protocol has the order and the metadata key.
+still has no run; the full protocol has the order and the metadata key. In a rig whose CI tests a draft less (ascent), the pull request is opened ready instead of as a draft: the rule and its two conditions are under "A rig whose CI tests a draft less" in `assets/workflows/build-from-review-base/publish.md`.
 
 The full protocol is in `assets/workflows/build-from-review-base/publish.md`.
 

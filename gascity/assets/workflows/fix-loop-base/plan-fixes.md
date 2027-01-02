@@ -46,6 +46,14 @@ Plan each fix at the level of the mechanism, not the instance the review named.
   (gcas-nebyde6: three specs run one at a time took 75 minutes in one pass).
   Results are recorded per spec from the single report. The plan may still name
   the rig's host-wide test slot (gcas-9bh5wjk) for concurrency across sessions.
+- Size the fix pass's local proof by `review_verification_scope` = `{{review_verification_scope}}` (`scoped` is the default before launch).
+  At `scoped` (owner's rule, Jon 2026-12-29, gc-7rxern: "fix the issue, test to make sure the issue is fixed - that should be no more than 5-10 minutes") the plan lists, and the fix pass runs, only:
+  one test per finding that fails without the fix and passes with it; the test modules of the files the fix touches, as jobs where the rig has a job runner (ascent: `jobctl submit --kind test-module --module <dotted test module> --bead <your claimed bead>`, then `jobctl wait <job id>` until it ends); the repository's source-scanning guard tests (tests that read the source tree instead of running it) of the apps whose models, signals, receivers or settings the fix names (gcas-0cgk2h2: a new receiver broke such a test in another app, and only GitHub's run showed it, 20 minutes); and the linter the rig's CI runs on a push (ascent: `make semgrep`).
+  It lists no whole suite, no fast gate and no browser gate: the passes recorded
+  on the reviewed commit cover what the fix does not touch, and the pull
+  request's run is the full gate. A merge finding (the default branch merged
+  into the work branch) and the `full` scope list the rig's fast gate and the
+  tests of the changed code.
 - List what the fix deliberately does not cover, so the re-review can judge
   that boundary instead of discovering it.
 

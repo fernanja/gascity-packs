@@ -6,6 +6,12 @@ finding, and classify each item as required fix, missing evidence, or
 residual risk. Treat a preflight iterate as a required fix, not missing
 evidence — the lane ran the command itself, so a failure is a real defect.
 
+A required fix is a defect of this change (owner's rule, Jon 2026-12-29, gc-7rxern): it names the
+file and line, what is wrong, the smallest fix, and the one test that shows it.
+A defect this change did not cause and does not touch is residual risk: file a
+bead for it (`gc bd create`) and name the bead, so the fix lane is not sent
+after it.
+
 Also read `gc.build.code_review_context_path` from the workflow root bead. When
 you carry a finding forward, include the source anchor and implementation
 worktree from the context's `## Implementation Worktrees` section. If a finding

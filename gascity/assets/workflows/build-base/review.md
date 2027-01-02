@@ -14,14 +14,16 @@ as a substitute for running it here: that was tried and verified live to be
 attention-dependent, not guaranteed (one re-review caught a missing run, an
 identical re-review of a different item did not). A failing run is a required
 fix, not missing evidence — findings must state what failed and where, not
-that proof is absent.
+that proof is absent. The one substitute is a pass the rig's job runner recorded for exactly this
+commit ("A recorded pass is the run", below): cite that job instead of running
+the gate again.
 
 Review the local hand-off commit (reviewer-first, gc-gef2p8): the subject is
 `gc.build.handoff_commit` on the workflow root, checked out in a detached
 scratch worktree of the rig repository (shared object store, no fetch). There is no pull request before the publish step, so its check list is
 not evidence. Probe the change in a browser from that worktree, then verify at the breadth
 set by `review_verification_scope` = `{{review_verification_scope}}` (Jon,
-2026-10-19, gc-65qlw7). Gate order (gcas-uvth2fg, 2026-12-24): run the gates one at a time, never side by side. First the fast gate, alone, as a job (ascent: `jobctl submit --kind preflight-fast --bead <your claimed bead>`), and wait for it to end; then the Django suite as a job (ascent: `jobctl submit --kind test-suite --bead <your claimed bead>`, never a direct `make test`: the job queue cannot see a direct run, so it cannot hold a gate back on a loaded host); only then start the dev stack and the browser probe and specs. Two reviews of one build ran `make test` beside the fast gate; both gates failed at the jsdom stage on files the branch did not change (load1 21 and 26 on 15 cores), each cost a fix loop, and the same commit passed alone at load1 7.
+2026-10-19, gc-65qlw7). A recorded pass is the run (owner's rule, Jon 2026-12-29, gc-7rxern; at `scoped`): before you submit a gate, ask the rig's job runner whether exactly this commit already passed it (ascent: `jobctl status --kind preflight-fast --commit <hand-off sha>`, the same with `--kind test-suite`, and with `--kind preflight-browser-branch` when the change owes a browser gate; exit 0 and a `passed` line). A job record is written by the runner, not by the worker, so it is not the prose claim this prompt refuses: cite the job id and its duration in the report as the run, and do not run that gate again, neither as a job nor with a direct `make`. Run only what has no recorded pass and your question needs (one test module, one spec). Gate order (gcas-uvth2fg, 2026-12-24): run the gates one at a time, never side by side. First the fast gate, alone, as a job (ascent: `jobctl submit --kind preflight-fast --bead <your claimed bead>`), and wait for it to end; then the Django suite as a job (ascent: `jobctl submit --kind test-suite --bead <your claimed bead>`, never a direct `make test`: the job queue cannot see a direct run, so it cannot hold a gate back on a loaded host); only then start the dev stack and the browser probe and specs. Two reviews of one build ran `make test` beside the fast gate; both gates failed at the jsdom stage on files the branch did not change (load1 21 and 26 on 15 cores), each cost a fix loop, and the same commit passed alone at load1 7.
 `scoped` (default pre-GA): run once the rig's full
 NON-browser test suites (ascent: `make preflight-fast`, which includes the full
 jsdom/unit suite, plus `make test`) and the browser specs only for the files the

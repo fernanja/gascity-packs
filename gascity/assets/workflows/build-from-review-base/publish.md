@@ -211,6 +211,27 @@ confirmed the remote branch tip, look for one:
   is: do not mark it ready and do not close it. A draft is what keeps
   unapproved work from being merged.
 
+**A rig whose CI tests a draft less (owner's rule, Jon 2026-12-29, gc-7rxern: the pull request opens at approval, and
+GitHub's run on it is the one full gate).** Check once, from the launcher rig
+root: `grep -l 'pull_request.draft' .github/workflows/*.yml`, and
+`gh api repos/<owner>/<repo>/branches/<default-branch>/protection --jq '.required_status_checks.contexts | length'`.
+When a workflow that carries required checks reads the draft state to run less
+(ascent: `tests.yml` gives a draft the `draft` tier, which runs no test suite)
+AND the second command prints a number above 0, a draft's green run is not the
+full gate, and `gh pr ready` afterwards starts a second, full run. In such a rig
+this step works with a ready pull request instead: open it with the same
+command without `--draft`; on a second publish, mark the build's existing draft
+ready (`gh pr ready <number>`) BEFORE the push (steps 1-5 above), so that the run of
+the new head is the full one and no cancelled run is left on it. Its required
+checks are pending from the first second and the branch protection keeps it
+unmerged until they are green, so the wait, the judge and step 3's checks are
+unchanged (`gh pr ready` there changes nothing). Every instruction in this file
+to leave the pull request a draft still holds for a result that is not
+approved or not green: on a red or conflicting result, convert it back first
+(`gh pr ready <number> --undo`). Say in the close reason that the pull request
+was opened ready under this rule. When either condition fails, the draft rules
+above apply unchanged.
+
 **A pull request that conflicts with its base never enters the wait
 (reviewer-first, gc-gef2p8).** Right after you open (or confirm) the pull
 request, read its merge state: `gh pr view <number> --json mergeable,mergeStateStatus`.
@@ -289,10 +310,10 @@ shapes GitHub returns (never parse `statusCheckRollup` by hand):
    pending forever and the merge state stays BLOCKED). The one exception is the
    judge's own `Skip` for a repository that has no workflows at all; name it in
    the close reason. A pull request opened ready is a defect to repair now:
-   `gh pr ready <number> --undo`, then run this protocol again.
+   `gh pr ready <number> --undo`, then run this protocol again. (Not one opened ready under "A rig whose CI tests a draft less" above.)
 4. On a red required check, never retry CI blind (no `gh run rerun` of a
    failed required check unless the log shows CI's own machinery died, and
-   then once, recording the run URL). Leave the PR a draft.
+   then once, recording the run URL). Leave the PR a draft. (One opened ready under "A rig whose CI tests a draft less": `gh pr ready <number> --undo` now.)
    **Hand back to the fix loop ONCE.** Read `gc.build.publish_status` on the
    workflow root first. If it is already `ci_red`, this is the second red
    result: do not launch a second loop. Fail this step with reason

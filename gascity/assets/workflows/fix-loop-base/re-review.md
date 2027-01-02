@@ -33,9 +33,26 @@ there) in the report. The exact commands, and what to do when a fresh worktree
 lacks installed dependencies, are under "Where to work" in this pack's
 `assets/workflows/build-from-review-base/review.md`.
 
+**At `scoped`, re-review the delta only (owner's rule, Jon 2026-12-29, gc-7rxern: "fix the issue, test to make sure the issue is fixed - that should be no more than 5-10 minutes").**
+`review_verification_scope` is `{{review_verification_scope}}` here. At `scoped`,
+read `git diff <the commit the findings were raised on>..<hand-off commit>` and
+judge three things: each finding is fixed; the fix pass's own test for it fails
+without the fix and passes with it (run that test and the tests of the files
+the delta changes, as jobs where the rig has a job runner; ascent:
+`jobctl submit --kind test-module --module <dotted test module> --bead <your claimed bead>`, then `jobctl wait <job id>` until it ends);
+and the delta changes nothing outside the findings. Run no whole suite, no fast
+gate and no browser gate on a fix commit, and open a browser only when a
+finding was about behaviour in the browser: the passes recorded on the commit
+the findings were raised on (ascent: `jobctl status --kind <kind> --commit <that sha>`)
+cover everything the delta does not touch, and GitHub's run on the pull request
+is the one full gate before the merge. A delta that merges the default branch
+into the work branch is not a fix commit in this sense. The gate and suite
+instructions below apply at `full`, to a merge delta, and at `scoped` to a gate
+that has no recorded pass on the earlier commit.
+
 Probe the fixed behaviour in a browser from that worktree against the available
 seeded stack, then verify at the breadth set by `review_verification_scope` =
-`{{review_verification_scope}}` (Jon, 2026-10-19, gc-65qlw7). Gate order (gcas-uvth2fg, 2026-12-24): run the gates one at a time, never side by side. First the fast gate, alone, as a job (ascent: `jobctl submit --kind preflight-fast --bead <your claimed bead>`), and wait for it to end; then the Django suite as a job (ascent: `jobctl submit --kind test-suite --bead <your claimed bead>`, never a direct `make test`: the job queue cannot see a direct run, so it cannot hold a gate back on a loaded host); only then start the dev stack and the browser probe and specs. Two reviews of one build ran `make test` beside the fast gate; both gates failed at the jsdom stage on files the branch did not change (load1 21 and 26 on 15 cores), each cost a fix loop, and the same commit passed alone at load1 7.
+`{{review_verification_scope}}` (Jon, 2026-10-19, gc-65qlw7). A recorded pass is the run (owner's rule, Jon 2026-12-29, gc-7rxern; at `scoped`): before you submit a gate, ask the rig's job runner whether exactly this commit already passed it (ascent: `jobctl status --kind preflight-fast --commit <hand-off sha>`, the same with `--kind test-suite`, and with `--kind preflight-browser-branch` when the change owes a browser gate; exit 0 and a `passed` line). A job record is written by the runner, not by the worker, so it is not the prose claim this prompt refuses: cite the job id and its duration in the report as the run, and do not run that gate again, neither as a job nor with a direct `make`. Run only what has no recorded pass and your question needs (one test module, one spec). Gate order (gcas-uvth2fg, 2026-12-24): run the gates one at a time, never side by side. First the fast gate, alone, as a job (ascent: `jobctl submit --kind preflight-fast --bead <your claimed bead>`), and wait for it to end; then the Django suite as a job (ascent: `jobctl submit --kind test-suite --bead <your claimed bead>`, never a direct `make test`: the job queue cannot see a direct run, so it cannot hold a gate back on a loaded host); only then start the dev stack and the browser probe and specs. Two reviews of one build ran `make test` beside the fast gate; both gates failed at the jsdom stage on files the branch did not change (load1 21 and 26 on 15 cores), each cost a fix loop, and the same commit passed alone at load1 7.
 `scoped` (default
 pre-GA): run once the rig's full NON-browser test suites (ascent: `make
 preflight-fast` plus `make test`) and the browser specs only for the files the

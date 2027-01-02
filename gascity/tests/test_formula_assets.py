@@ -3655,6 +3655,53 @@ class FormulaAssetTests(unittest.TestCase):
                 text = effective_formula_text(root, formula)
                 self.assertIn(preflight_instruction_core, text)
 
+    def test_fast_review_and_fix_rule_is_in_every_review_and_fix_prompt(self) -> None:
+        # gc-7rxern (owner, 2026-12-29): a recorded pass is the run, a finding
+        # is fixed with its own test, the re-review reads the delta, and the
+        # pull request opens ready where a draft is tested less. Until this
+        # change the rule lived in a per-build ruling file that overrode these
+        # prompts. Step markdown has no include mechanism (see the preflight
+        # test above), so each copy is pinned: one prompt drifting back to
+        # "run every gate again" costs a fix round of hours, not minutes.
+        workflows = pathlib.Path(__file__).resolve().parents[1] / "assets" / "workflows"
+        recorded = "A recorded pass is the run"
+        own_test = "fails without the fix and passes with it"
+        no_gate = "no fast gate and no browser gate"
+        draft_less = "A rig whose CI tests a draft less"
+        pins = {
+            "build-from-review-base/review.md": (recorded, "Required findings are defects of this change"),
+            "build-base/review.md": (recorded,),
+            "review/write-report.md": (recorded,),
+            "build-basic-review/{target}.preflight-review.md": (recorded, "run no gate for it either"),
+            "build-basic-review/{target}.synthesize-review.md": ("A required fix is a defect of this change",),
+            "build-basic-review/{target}.apply-review-findings.md": (
+                own_test,
+                "Do not run the whole suite, the fast gate or a browser gate again for a fix commit",
+                "git push --no-verify origin <branch>",
+            ),
+            "fix-loop-base/plan-fixes.md": (own_test, no_gate),
+            "fix-loop-base/apply-fixes.md": (
+                own_test,
+                "Do not run the whole suite, the fast gate or a browser gate again for a fix commit",
+                "git push --no-verify origin <branch>",
+                "At `full`, let the repo's pre-push hooks run; never bypass them.",
+            ),
+            "fix-loop-base/re-review.md": (recorded, "re-review the delta only", no_gate),
+            "build-from-review-base/publish.md": (
+                draft_less,
+                "open it with the same command without `--draft`",
+                "When either condition fails, the draft rules above apply unchanged.",
+            ),
+            "build-basic/publish.md": (draft_less,),
+            "build-base/publish.md": (draft_less,),
+            "implement/publish.md": (draft_less,),
+        }
+        for rel, fragments in pins.items():
+            text = " ".join((workflows / rel).read_text().split())
+            for fragment in fragments:
+                with self.subTest(file=rel, fragment=fragment):
+                    self.assertIn(fragment, text)
+
     # gc-aecuvz: five fix loops on one build were triggered by the required
     # live suite surfacing failures in modules the branch never touched (a
     # pre-existing 500, a pre-existing locator defect, a host network loss).

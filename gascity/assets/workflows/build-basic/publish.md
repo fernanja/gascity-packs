@@ -44,7 +44,7 @@ no-change hand-off), still push the empty `chore: run CI` commit if that commit
 carries a skip-CI tag or has zero workflow runs, and mark ready only on `PASS`
 for the PR's current head sha: zero check runs is not ready (gc-zb2a13). The
 full protocol is in
-`assets/workflows/build-from-review-base/publish.md`. When the build did not
+`assets/workflows/build-from-review-base/publish.md`. In a rig whose CI tests a draft less (ascent), the pull request is opened ready instead of as a draft: the rule and its two conditions are under "A rig whose CI tests a draft less" in `assets/workflows/build-from-review-base/publish.md`. When the build did not
 finalize approved, open nothing.
 
 Close only after the push, PR creation, or no-op publish result is recorded.

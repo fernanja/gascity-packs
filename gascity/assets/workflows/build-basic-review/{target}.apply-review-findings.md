@@ -9,6 +9,16 @@ the fix is whatever `make preflight`/`make preflight-fast` reported failing —
 fix the code, then re-run it yourself in the worktree before writing the
 summary; do not just describe the failure back.
 
+**A finding is fixed with its own test (owner's rule, Jon 2026-12-29, gc-7rxern: "fix the issue, test to make sure the issue is fixed - that should be no more than 5-10 minutes").**
+The proof of a fix is sized by `review_verification_scope` = `{{review_verification_scope}}` (`scoped` is the default before launch).
+At `scoped` it is: one test per finding that fails without the fix and passes with it; the test modules of the files the fix touches, as jobs where the rig has a job runner (ascent: `jobctl submit --kind test-module --module <dotted test module> --bead <your claimed bead>`, then `jobctl wait <job id>` until it ends); the repository's source-scanning guard tests (tests that read the source tree instead of running it) of the apps whose models, signals, receivers or settings the fix names (gcas-0cgk2h2: a new receiver broke such a test in another app, and only GitHub's run showed it, 20 minutes); and the linter the rig's CI runs on a push (ascent: `make semgrep`).
+Do not run the whole suite, the fast gate or a browser gate again for a fix
+commit: the passes recorded on the reviewed commit cover what the fix does not
+touch, and GitHub's run on the pull request is the one full gate. The one
+exception is a preflight iterate: its fix is proved by the stage that failed,
+or by the gate itself as a job when that stage cannot be run alone. At `full`,
+run the rig's fast gate and the tests of the changed code.
+
 Before writing the review-fix summary, run the implementation self-check and
 record it there. It fails closed: the checks the plan lists were run (command
 and exit code); every cited commit sha passes
@@ -81,7 +91,7 @@ no-op pass records nothing here. In the implementation worktree:
    `gc bd update "<workflow-root-id>" --set-metadata "gc.build.handoff_commit=$(git rev-parse HEAD)" --set-metadata "gc.build.handoff_branch=<branch>"`.
 3. When the root's `gc.var.push` is `true`, make exactly one checkpoint push,
    for durability: `git push origin <branch>`, fast-forward only, pre-push
-   hooks running. Do not run `gh pr create` and do not touch an existing pull
+   hooks running. At `scoped`, when the rig's pre-push hook runs its whole local gate (ascent: the fast gate, and the whole Django suite when the commit has no recorded suite pass; one fix push spent 21 minutes in the hook, gc-7rxern), push the fix commit with `git push --no-verify origin <branch>`: the fix's own tests were its local pass, the tagged head starts no CI, and the pull request's run is the full gate. Do not run `gh pr create` and do not touch an existing pull
    request; opening it, waiting for its checks and marking it ready belong
    exclusively to the publish step.
 

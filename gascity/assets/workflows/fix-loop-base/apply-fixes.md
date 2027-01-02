@@ -66,8 +66,16 @@ repository, and CI runs once, on the approved commit, in the publish step.
 When both are `true`, this step ends with a commit, a recorded hand-off and one
 checkpoint push. It opens no pull request and waits for no CI:
 
-1. Fix the findings. Before the commit, run the local pass the fix plan lists:
-   `make preflight-fast` (or the rig's documented fast gate) and the tests of
+1. Fix the findings. Before the commit, run the local pass the fix plan lists.
+   Its size is set by `review_verification_scope` = `{{review_verification_scope}}` (`scoped` is the default before launch).
+   At `scoped` (owner's rule, Jon 2026-12-29, gc-7rxern: "fix the issue, test to make sure the issue is fixed - that should be no more than 5-10 minutes") the pass is the fix's own proof and nothing
+   wider: one test per finding that fails without the fix and passes with it; the test modules of the files the fix touches, as jobs where the rig has a job runner (ascent: `jobctl submit --kind test-module --module <dotted test module> --bead <your claimed bead>`, then `jobctl wait <job id>` until it ends); the repository's source-scanning guard tests (tests that read the source tree instead of running it) of the apps whose models, signals, receivers or settings the fix names (gcas-0cgk2h2: a new receiver broke such a test in another app, and only GitHub's run showed it, 20 minutes); and the linter the rig's CI runs on a push (ascent: `make semgrep`).
+   Do not run the whole suite, the fast gate or a browser gate again for a fix
+   commit: the passes recorded on the reviewed commit cover what the fix does
+   not touch, and GitHub's run on the pull request is the one full gate. A
+   merge of the default branch into the work branch is not a fix commit in this
+   sense: after one, run the fast gate and the changed tests as at `full`.
+   At `full`: `make preflight-fast` (or the rig's documented fast gate) and the tests of
    the code you changed. A failing test is fixed; it is never skipped,
    quarantined or re-baselined away. Do not run the full browser suite or the
    real-server suites: the re-reviewer verifies at the rig's configured
@@ -86,8 +94,8 @@ checkpoint push. It opens no pull request and waits for no CI:
    (resolve it from `gc.root_bead_id` on this step bead):
    `gc bd update "<loop-root-id>" --set-metadata "gc.build.handoff_commit=$(git rev-parse HEAD)" --set-metadata "gc.build.handoff_branch=<branch>"`.
 4. Before the push job, check the tag on the head commit: `git log -1 --format=%B | grep -Eq '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks: true[[:space:]]*$'` (the pattern of `handoff-commit-ancestor.sh`; exit 0 means tagged, any other exit means amend the subject and check again: an untagged head is never pushed, because the gate that finds it runs after the push and costs a second push job, gc-5y2kzi). Make exactly one checkpoint push, for durability: `git push origin
-   <branch>`, fast-forward only. Let the repo's pre-push hooks run; never
-   bypass them. Do not run `gh pr create` and do not touch an existing pull
+   <branch>`, fast-forward only. At `full`, let the repo's pre-push hooks run; never
+   bypass them. At `scoped`, when the rig's pre-push hook runs its whole local gate (ascent: the fast gate, and the whole Django suite when the commit has no recorded suite pass; one fix push spent 21 minutes in the hook, gc-7rxern), push the fix commit with `git push --no-verify origin <branch>`: the fix's own tests were its local pass, the tagged head starts no CI, and the pull request's run is the full gate (a merge commit is pushed as at `full`). Do not run `gh pr create` and do not touch an existing pull
    request: opening it, waiting for its checks and marking it ready belong
    exclusively to the publish step.
 5. Run the gate yourself from the launcher rig root, the same script the
@@ -203,7 +211,7 @@ One entry per finding id in the findings report: what changed and where (file:li
 - every commit sha cited in this file passes `git merge-base --is-ancestor <sha> HEAD`
 - the metadata above (status, coverage, repair.commit) matches this text
 - regenerated baselines/snapshots were opened and show the intended change (name them), or none were regenerated
-- every required gate the plan or repo names (e.g. preflight) ran, with its exit code above
+- every required gate the plan or repo names (e.g. preflight) ran, with its exit code above (at `scoped` the plan names the fix's own tests, not the whole gates)
 
 ## Changed Files
 
