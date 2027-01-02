@@ -132,10 +132,30 @@ was missing.
   `git ls-remote origin <branch>` that the tip is `$NEW`, record it as
   `gc.build.publish_pushed_commit`, and say in the close reason that no
   pre-push hook ran because the commit was made through the API.
-- Every other push is a local `git push` from the scratch worktree below, run
-  detached from the session so a restart cannot kill the hook. Use the
-  implementation worker's recipe, with the log at a fixed path a restarted
-  session can find:
+- Every other push is a local `git push` from the scratch worktree below, and
+  it must outlive your session. Where the rig has a job runner, the push is a
+  job (gc-yceqbf, gc-vdv5xs; ascent: the runner gives the pre-push gate the
+  host's test slots, and since ascent PR #3444 a push started outside it gets 2
+  test processes and can wait 20 minutes for the host's load):
+
+  ```bash
+  cd "$GC_CITY/.gc/worktrees/$GC_RIG-scratch/publish-<claimed-step-id>"   # the detached worktree of the approved commit
+  jobctl submit --kind push --branch <branch> --bead "<claimed-step-id>"  # prints the job id
+  jobctl wait <job-id> --max 40        # one call at a time; exit 2 = still running, call it again
+  ```
+
+  Exit 0 means the push job passed. Exit 1: read `jobctl tail <job-id> -n 60`;
+  a red hook is a result to report, never something to push around. Exit 3
+  (the job was lost): read `git ls-remote origin <branch>` first and submit
+  once more only if the remote does not hold the commit. A push job is never
+  reused: after ANY session restart read
+  `jobctl list --bead "<claimed-step-id>" --json` and the remote before you
+  submit again, and wait on a job that is still `running`. Put the job id and
+  its log path in the close reason, never log contents.
+- Exit 75 from `jobctl` (the runner does not answer), or a rig with no job
+  runner: run the push detached from the session so a restart cannot kill the
+  hook. Use the implementation worker's recipe, with the log at a fixed path a
+  restarted session can find:
 
   ```bash
   export LOG="$GC_CITY/.gc/worktrees/$GC_RIG-scratch/publish-<claimed-step-id>.log"

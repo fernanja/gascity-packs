@@ -3360,6 +3360,9 @@ class FormulaAssetTests(unittest.TestCase):
                 "& disown",
                 'export LOG="$GC_CITY/.gc/worktrees/$GC_RIG-scratch/publish-<claimed-step-id>.log"',
                 "After ANY session restart, never retry blind",
+                # gc-vdv5xs: the push is a job where the rig has a job runner.
+                'jobctl submit --kind push --branch <branch> --bead "<claimed-step-id>"',
+                "Exit 75 from `jobctl` (the runner does not answer), or a rig with no job runner",
             ):
                 with self.subTest(formula=formula_name, fragment=fragment):
                     self.assertIn(fragment, text)
